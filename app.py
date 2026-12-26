@@ -28,8 +28,10 @@ from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-DB_PATH = BASE_DIR / "shamistry.db"
-SECRET_KEY_PATH = BASE_DIR / ".session_secret"
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+DATA_DIR = Path("/tmp") if IS_VERCEL else BASE_DIR
+DB_PATH = DATA_DIR / "shamistry.db"
+SECRET_KEY_PATH = DATA_DIR / ".session_secret"
 
 COOKIE_NAME = "shamistry_session"
 
@@ -38,6 +40,8 @@ def get_session_secret() -> bytes:
     env_key = os.environ.get("SHAMISTRY_SECRET_KEY")
     if env_key:
         return env_key.encode("utf-8")
+    if IS_VERCEL:
+        return b"shamistry-vercel-session-key-2026-abdelrahman"
     if SECRET_KEY_PATH.exists():
         return SECRET_KEY_PATH.read_bytes().strip()
     key = secrets.token_hex(32).encode("utf-8")
@@ -313,6 +317,7 @@ def init_db() -> None:
 # ---------------------------------------------------------------------------
 
 app = FastAPI(title="SHAMISTRY Chemistry Academy")
+init_db()
 
 
 @app.on_event("startup")
@@ -931,7 +936,8 @@ def admin_change_password(req: ChangePasswordReq, admin: dict[str, Any] = Depend
 # Static Frontend
 # ---------------------------------------------------------------------------
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.get("/")
