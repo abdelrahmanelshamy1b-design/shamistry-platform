@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE SHAMISTRY — Chemistry Tutor | مستر عبدالرحمن الشامي</title>
+  <meta name="description" content="سهلة الكيمستري مع شامستري! منصة مستر عبدالرحمن الشامي لطلاب الثانوية العامة لغات (Sec 1 • Sec 2 • Sec 3) — أونلاين • سناتر • مجموعات برايفت بإسكندرية." />
+  <meta name="theme-color" content="#071222" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="THE SHAMISTRY — سهلة الكيمستري مع شامستري!" />
+  <meta property="og:description" content="منصة مستر عبدالرحمن الشامي للكيمياء (Sec 1 • Sec 2 • Sec 3) — محاضرات 1080p وكويزات وأكواد تفعيل." />
+  <meta property="og:image" content="https://shamistry.onrender.com/static/hero-lab.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Deep Navy Navbar with Official Transparent THE SHAMISTRY Logo -->
+  <header class="navbar no-print">
+    <div class="nav-inner">
+      <div class="brand" onclick="navigate('home')">
+        <img src="/static/logo-dark.png" alt="THE SHAMISTRY — CHEMISTRY TUTOR" />
+      </div>
+
+      <div class="nav-actions">
+        <button class="btn btn-outline-light btn-sm" onclick="navigate('home')">الحصص</button>
+        <button class="btn btn-orange btn-sm" onclick="openRedeemFocus()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          تفعيل كود
+        </button>
+        <button class="btn btn-lightblue btn-sm hidden" id="navAdminBtn" onclick="navigate('admin')">لوحة المدرس</button>
+        <button class="btn btn-outline-light btn-sm" id="navAuthBtn" onclick="openAuthModal('login')">تسجيل الدخول</button>
+        <div class="hidden" id="navUserBox" style="display:flex;align-items:center;gap:8px;">
+          <span class="badge badge-lightblue" id="navUserName"></span>
+          <button class="btn btn-outline-light btn-sm" onclick="doLogout()">خروج</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 1: HOME / CATALOG -->
+  <div id="viewHome" class="no-print">
+    <!-- Cinematic Deep Navy Hero with Official Chemistry Lab Cover -->
+    <section class="hero-wrap">
+      <div class="hero-inner">
+        <div>
+          <div class="hero-kicker">THE SHAMISTRY • CHEMISTRY IS NOT A MYSTERY</div>
+          <h1 class="hero-title display-font">
+            <span class="accent">سهلة الكيمستري</span><br />مع شامستري!
+          </h1>
+          <div class="brand-rule"></div>
+          <p class="hero-sub">
+            منصة <strong>مستر عبدالرحمن الشامي</strong> الرسمية لطلاب الثانوية العامة لغات (Sec 1 • Sec 2 • Sec 3).
+            محاضرات 1080p مركّزة، أهم تريكات الامتحانات بالتوقيت، وكويزات تصحيح فوري بنظام <strong>أكواد التفعيل</strong>.
+          </p>
+          <div class="hero-meta-strip">
+            <span>أونلاين</span>
+            <span>•</span>
+            <span>سناتر</span>
+            <span>•</span>
+            <span>مجموعات برايفت بإسكندرية</span>
+            <span>•</span>
+            <span style="direction:ltr;color:var(--off-white);">012 75279992</span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-orange" onclick="scrollToLessons()">تصفّح الحصص الآن</button>
+            <button class="btn btn-outline-light" id="heroAdminBtn" onclick="openAuthModal('admin')">دخول المدرس (Admin)</button>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <img src="/static/hero-lab.png" alt="مستر عبدالرحمن الشامي — سهلة الكيمستري مع شامستري" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Floating Crisp White Activation Code Card -->
+    <div class="redeem-dock">
+      <div class="redeem-card" id="redeemCard">
+        <div>
+          <h3>معاك كود تفعيل من السنتر أو الواتساب؟</h3>
+          <p id="myCodesSummary">سجّل دخولك واكتب الكود هنا عشان تفتح الحصة أو الباقة فوراً على حسابك.</p>
+        </div>
+        <div class="redeem-row">
+          <input id="redeemInput" class="code-input" placeholder="SHAM-XXXX-XXXX" />
+          <button class="btn btn-orange" onclick="doRedeemCode()">تفعيل الكود</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Off-White Content Area -->
+    <main class="app-shell">
+      <div class="section-bar" id="lessonsSection">
+        <div>
+          <h2 class="section-title display-font">الحصص والكورسات</h2>
+          <div style="color:var(--muted);font-size:0.86rem;margin-top:2px;" id="lessonsCountLabel"></div>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-grade="all" onclick="filterGrade('all', this)">كل الصفوف</button>
+          <button class="tab" data-grade="sec3" onclick="filterGrade('sec3', this)">تالتة ثانوي (Sec 3)</button>
+          <button class="tab" data-grade="sec2" onclick="filterGrade('sec2', this)">تانية ثانوي (Sec 2)</button>
+          <button class="tab" data-grade="sec1" onclick="filterGrade('sec1', this)">أولى ثانوي (Sec 1)</button>
+        </div>
+      </div>
+
+      <div class="grid" id="lessonsGrid"></div>
+
+      <!-- Official Shamistry Page Showcase & Teacher Bio -->
+      <section class="about-band">
+        <div class="about-top">
+          <img class="about-avatar" src="/static/profile-ring.png" alt="مستر عبدالرحمن الشامي" />
+          <div>
+            <div style="color:var(--orange);font-weight:800;font-size:0.84rem;margin-bottom:4px;">منهجية شامستري — CHEMISTRY TUTOR</div>
+            <h2 class="display-font" style="margin:0 0 8px;color:var(--navy);font-size:1.65rem;">أقوى منظومة كيمستري مع مستر عبدالرحمن الشامي</h2>
+            <p style="margin:0;color:var(--muted);font-size:0.92rem;line-height:1.75;">
+              متابعة يومية، حل تريكات امتحانات الثانوية العامة، نظام أونلاين + سناتر + مجموعات برايفت بإسكندرية — عشان الكيمستري تبقى فهم حقيقي مش حفظ.
+            </p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <a class="btn btn-orange" href="https://wa.me/201275279992" target="_blank" rel="noopener">تواصل واتساب • 01275279992</a>
+            <button class="btn btn-outline-navy btn-sm" onclick="openAuthModal('register')">إنشاء حساب طالب</button>
+          </div>
+        </div>
+
+        <div class="posts-grid">
+          <div class="post-tile"><img src="/static/post-ecosystem.png" alt="أقوى منظومة كيمستري" /></div>
+          <div class="post-tile"><img src="/static/post-exam-trick.png" alt="تريكة امتحان تالتة ثانوي" /></div>
+          <div class="post-tile"><img src="/static/post-private-groups.png" alt="مجموعات البرايفت بإسكندرية" /></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- VIEW 2: WATCH LESSON ROOM -->
+  <section id="viewWatch" class="app-shell hidden no-print">
+    <div style="margin-top:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <button class="btn btn-outline-navy btn-sm" onclick="navigate('home')">→ رجوع لكل الحصص</button>
+      <div class="badges" id="watchBadges"></div>
+    </div>
+
+    <div class="watch-layout">
+      <div>
+        <div class="player-wrap">
+          <div id="ytPlayerMount" style="width:100%;height:100%;"></div>
+          <div class="watermark" id="playerWatermark" style="top:14%;left:12%;">THE SHAMISTRY</div>
+        </div>
+
+        <div class="panel" style="margin-top:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="color:var(--orange);font-size:0.84rem;font-weight:800;" id="watchChapter"></div>
+              <h2 class="display-font" style="margin:4px 0 8px;font-size:1.45rem;color:var(--navy);" id="watchTitle"></h2>
+            </div>
+            <a id="watchPdfBtn" class="btn btn-navy btn-sm hidden" target="_blank" rel="noopener">تحميل مذكرة PDF</a>
+          </div>
+          <p id="watchDesc" style="margin:0;color:var(--muted);line-height:1.75;"></p>
+        </div>
+
+        <!-- Auto-Graded Quiz -->
+        <div class="panel hidden" id="watchQuizPanel" style="margin-top:18px;">
+          <h3 class="display-font" style="margin:0 0 14px;color:var(--navy);font-size:1.25rem;">كويز سريع على الحصة (تصحيح تلقائي)</h3>
+          <div id="quizContainer"></div>
+          <button class="btn btn-orange" id="quizSubmitBtn" onclick="submitQuiz()">تصحيح الإجابات</button>
+          <div id="quizScoreBox" class="hidden" style="margin-top:14px;padding:14px;border-radius:10px;background:var(--success-tint);border:1.5px solid var(--success);color:var(--success);font-weight:800;"></div>
+        </div>
+      </div>
+
+      <!-- Clickable Exam Highlights Sidebar -->
+      <div class="panel">
+        <div style="color:var(--orange);font-size:0.78rem;font-weight:800;margin-bottom:2px;">EXAM HIGHLIGHTS</div>
+        <h3 style="margin:0 0 6px;font-size:1.05rem;color:var(--navy);">أهم لحظات وتريكات الحصة</h3>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:0.83rem;">اضغط على أي توقيت عشان تنط مباشرة للجزئية دي في الفيديو.</p>
+        <div id="watchHighlights"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: TEACHER ADMIN DASHBOARD -->
+  <section id="viewAdmin" class="app-shell hidden no-print">
+    <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="color:var(--orange);font-size:0.8rem;font-weight:800;">THE SHAMISTRY • CONTROL CENTER</div>
+        <h2 class="display-font" style="margin:2px 0 0;color:var(--navy);font-size:1.7rem;">لوحة تحكم مستر عبدالرحمن الشامي</h2>
+      </div>
+      <button class="btn btn-outline-navy btn-sm" onclick="navigate('home')">عرض المنصة كطالب</button>
+    </div>
+
+    <div class="stats-grid" id="adminStats"></div>
+
+    <div class="tabs" id="adminMainTabs" style="margin-bottom:18px;">
+      <button class="tab active" data-atab="codes" onclick="switchAdminTab('codes', this)">أكواد التفعيل</button>
+      <button class="tab" data-atab="lessons" onclick="switchAdminTab('lessons', this)">إدارة الحصص</button>
+      <button class="tab" data-atab="students" onclick="switchAdminTab('students', this)">الطلاب والإعدادات</button>
+    </div>
+
+    <!-- Admin Tab 1: Activation Codes -->
+    <div id="adminTabCodes">
+      <div class="panel" style="margin-bottom:20px;border-top:4px solid var(--orange);">
+        <h3 style="margin:0 0 14px;color:var(--navy);">توليد أكواد تفعيل جديدة بالجملة</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label>نوع الكود (يفتح إيه؟)</label>
+            <select id="genScopeType" onchange="updateScopeValueOptions()">
+              <option value="lesson">حصة معينة (Single Lesson)</option>
+              <option value="grade">صف كامل (Full Grade)</option>
+              <option value="all">كل المنصة (VIP All-Access)</option>
+            </select>
+          </div>
+          <div class="field" id="genScopeValWrap">
+            <label id="genScopeValLabel">اختر الحصة</label>
+            <select id="genScopeValue"></select>
+          </div>
+          <div class="field">
+            <label>عدد الأكواد</label>
+            <input id="genCount" type="number" min="1" max="200" value="10" />
+          </div>
+          <div class="field">
+            <label>أقصى عدد مشاهدات (0 = مفتوح)</label>
+            <input id="genMaxViews" type="number" min="0" max="999" value="5" />
+          </div>
+          <div class="field">
+            <label>الصلاحية بالأيام بعد التفعيل (0 = دائم)</label>
+            <input id="genValidDays" type="number" min="0" max="365" value="30" />
+          </div>
+          <div class="field">
+            <label>ملاحظة (مثلاً: سنتر السبت)</label>
+            <input id="genNote" placeholder="اختياري..." />
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-orange" onclick="generateCodes()">توليد الأكواد الآن</button>
+          <a class="btn btn-navy" href="/api/admin/codes/export.csv?only_available=true" target="_blank">تحميل المتاح (Excel CSV)</a>
+          <button class="btn btn-outline-navy" onclick="printAvailableCodes()">طباعة كروت للسنتر</button>
+        </div>
+
+        <div id="generatedCodesBox" class="hidden" style="margin-top:18px;padding:16px;border-radius:12px;background:var(--light-blue-tint);border:1.5px solid var(--light-blue);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="color:var(--navy);">تم توليد الأكواد بنجاح — جاهزة للنسخ والواتساب:</strong>
+            <button class="btn btn-navy btn-sm" onclick="copyGeneratedCodes()">نسخ الكل</button>
+          </div>
+          <textarea id="generatedCodesText" rows="5" style="width:100%;direction:ltr;text-align:left;font-family:Consolas,monospace;font-weight:700;"></textarea>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <h3 style="margin:0;color:var(--navy);">سجل الأكواد</h3>
+          <div class="tabs" id="codeFilterTabs">
+            <button class="tab active" onclick="loadAdminCodes('all', this)">الكل</button>
+            <button class="tab" onclick="loadAdminCodes('available', this)">متاح</button>
+            <button class="tab" onclick="loadAdminCodes('used', this)">مستخدم</button>
+            <button class="tab" onclick="loadAdminCodes('revoked', this)">ملغي</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الكود</th>
+                <th>النطاق</th>
+                <th>الحالة</th>
+                <th>الطالب</th>
+                <th>المشاهدات / المدة</th>
+                <th>ملاحظة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="adminCodesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Tab 2: Lessons Manager -->
+    <div id="adminTabLessons" class="hidden">
+      <div class="panel" style="margin-bottom:20px;border-top:4px solid var(--navy);">
+        <h3 style="margin:0 0 14px;color:var(--navy);" id="lessonFormTitle">إضافة حصة جديدة بلينك يوتيوب</h3>
+        <input type="hidden" id="editLessonId" value="" />
+        <div class="form-grid">
+          <div class="field">
+            <label>الصف الدراسي</label>
+            <select id="lfGrade">
+              <option value="sec3">تالتة ثانوي (Sec 3)</option>
+              <option value="sec2">تانية ثانوي (Sec 2)</option>
+              <option value="sec1">أولى ثانوي (Sec 1)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>الباب / الوحدة (Chapter)</label>
+            <input id="lfChapter" placeholder="Chapter 5 — Organic Chemistry" />
+          </div>
+          <div class="field">
+            <label>عنوان الحصة</label>
+            <input id="lfTitle" placeholder="Alcohols: Chemical Properties (Sec 3)" />
+          </div>
+          <div class="field">
+            <label>لينك يوتيوب Unlisted (أو Video ID)</label>
+            <input id="lfYoutube" style="direction:ltr;" placeholder="https://youtu.be/..." />
+          </div>
+          <div class="field">
+            <label>مدة الفيديو</label>
+            <input id="lfDuration" style="direction:ltr;" placeholder="01:15:00" />
+          </div>
+          <div class="field">
+            <label>لينك مذكرة PDF (Google Drive — اختياري)</label>
+            <input id="lfPdf" style="direction:ltr;" placeholder="https://drive.google.com/..." />
+          </div>
+          <div class="field">
+            <label>الترتيب</label>
+            <input id="lfOrder" type="number" value="1" />
+          </div>
+          <div class="field">
+            <label>حالة الحصة</label>
+            <select id="lfFree">
+              <option value="0">مقفولة بكود تفعيل</option>
+              <option value="1">مجانية (تجريبية للجميع)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px;">
+          <label>وصف الحصة</label>
+          <textarea id="lfDesc" rows="2" placeholder="ملخص سريع لمحتوى الحصة..."></textarea>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;">
+          <button class="btn btn-orange" onclick="saveLesson()">حفظ الحصة</button>
+          <button class="btn btn-outline-navy hidden" id="cancelEditBtn" onclick="resetLessonForm()">إلغاء التعديل</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 12px;color:var(--navy);">الحصص الموجودة</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الصف</th>
+                <th>العنوان</th>
+                <th>YouTube ID</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="adminLessonsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Tab 3: Students & Settings -->
+    <div id="adminTabStudents" class="hidden">
+      <div class="panel" style="margin-bottom:20px;">
+        <h3 style="margin:0 0 12px;color:var(--navy);">الطلاب المسجلين</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>رقم التليفون</th>
+                <th>الصف</th>
+                <th>أكواد مفعّلة</th>
+                <th>إجمالي المشاهدات</th>
+              </tr>
+            </thead>
+            <tbody id="adminStudentsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" style="max-width:480px;">
+        <h3 style="margin:0 0 12px;color:var(--navy);">تغيير كلمة سر لوحة المدرس</h3>
+        <div class="field" style="margin-bottom:10px;">
+          <label>كلمة السر الحالية</label>
+          <input id="oldPass" type="password" />
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>كلمة السر الجديدة</label>
+          <input id="newPass" type="password" />
+        </div>
+        <button class="btn btn-navy" onclick="changeAdminPassword()">تحديث كلمة السر</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Branded Deep Navy Footer -->
+  <footer class="footer no-print">
+    <div class="footer-inner">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <img src="/static/logo-dark.png" alt="THE SHAMISTRY" />
+        <div>
+          <div style="color:var(--off-white);font-weight:800;">سهلة الكيمستري مع شامستري — مستر عبدالرحمن الشامي</div>
+          <div style="font-size:0.84rem;color:var(--light-blue);">CHEMISTRY IS NOT A MYSTERY • أونلاين • سناتر • مجموعات برايفت بإسكندرية</div>
+        </div>
+      </div>
+      <div style="direction:ltr;font-weight:800;color:var(--orange);font-size:1.05rem;">012 75279992</div>
+    </div>
+  </footer>
+
+  <!-- Printable Center Code Cards (uses Light Horizontal Logo) -->
+  <div id="printArea" class="print-only hidden" style="padding:20px;"></div>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop hidden no-print" id="authModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;color:var(--navy);" id="authTitle">تسجيل الدخول</h3>
+        <button class="btn btn-outline-navy btn-sm" onclick="closeAuthModal()">إغلاق</button>
+      </div>
+
+      <div class="tabs" id="authTabs" style="margin-bottom:16px;">
+        <button class="tab active" id="authTabLogin" onclick="setAuthMode('login')">دخول طالب</button>
+        <button class="tab" id="authTabRegister" onclick="setAuthMode('register')">حساب جديد</button>
+        <button class="tab" id="authTabAdmin" onclick="setAuthMode('admin')">دخول المدرس</button>
+      </div>
+
+      <div id="authNameWrap" class="field hidden" style="margin-bottom:10px;">
+        <label>اسم الطالب بالكامل</label>
+        <input id="authName" placeholder="مثلاً: محمد أحمد علي" />
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label id="authPhoneLabel">رقم التليفون</label>
+        <input id="authPhone" style="direction:ltr;" placeholder="01012345678" />
+      </div>
+
+      <div id="authGradeWrap" class="field hidden" style="margin-bottom:10px;">
+        <label>الصف الدراسي</label>
+        <select id="authGrade">
+          <option value="sec3">تالتة ثانوي (Sec 3)</option>
+          <option value="sec2">تانية ثانوي (Sec 2)</option>
+          <option value="sec1">أولى ثانوي (Sec 1)</option>
+        </select>
+      </div>
+
+      <div class="field" style="margin-bottom:16px;">
+        <label>كلمة السر</label>
+        <input id="authPassword" type="password" placeholder="••••••" />
+      </div>
+
+      <button class="btn btn-orange" style="width:100%;" id="authSubmitBtn" onclick="submitAuth()">دخول</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden no-print"></div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
