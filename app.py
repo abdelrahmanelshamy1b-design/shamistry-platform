@@ -213,19 +213,19 @@ def init_db() -> None:
             ("Mr. Abdelrahman", "admin", "sec3", "admin", hash_password("shamistry2026"), utc_now_iso()),
         )
 
-    # Seed initial real SHAMISTRY lesson if empty
+    # Seed initial real SHAMISTRY Chapter 5 lessons if empty
     lesson_count = cur.execute("SELECT COUNT(*) AS c FROM lessons").fetchone()["c"]
     if lesson_count == 0:
-        highlights = [
-            {"time": 33,   "label": "00:33 — معلومة على الماشي بس بتيجي في الامتحان", "type": "EXAM"},
-            {"time": 299,  "label": "04:59 — Converted Alcohol (Red Spirit) 😂", "type": "FUN"},
+        highlights_alc = [
+            {"time": 33,   "label": "00:33 — High-Yield Exam Point", "type": "EXAM"},
+            {"time": 299,  "label": "04:59 — Converted Alcohol (Red Spirit)", "type": "FUN"},
             {"time": 1167, "label": "19:27 — Boiling Point & Hydrogen Bonding", "type": "EXAM"},
             {"time": 1375, "label": "22:55 — Ethanol vs Ethylene Glycol vs Glycerol", "type": "TIP"},
-            {"time": 2472, "label": "41:12 — فخ الـ Ester: ما ينفعش يبدأ بكربونة واحدة!", "type": "TRAP"},
-            {"time": 2880, "label": "48:00 — سؤال تصحيح اسم IUPAC الغلط", "type": "TRAP"},
-            {"time": 3323, "label": "55:23 — سؤال امتحان 2024: C3H8O2 (Dihydric Alcohol)", "type": "EXAM"},
+            {"time": 2472, "label": "41:12 — Ester Trap: Cannot Start with 1 Carbon", "type": "TRAP"},
+            {"time": 2880, "label": "48:00 — IUPAC Name Correction Question", "type": "TRAP"},
+            {"time": 3323, "label": "55:23 — 2024 Exam Question: C3H8O2 (Dihydric Alcohol)", "type": "EXAM"},
         ]
-        quiz = [
+        quiz_alc = [
             {
                 "question": "Which of the following compounds has the HIGHEST boiling point?",
                 "options": ["Ethanol (C2H5OH)", "Ethylene glycol C2H4(OH)2", "Glycerol C3H5(OH)3", "Dimethyl ether (CH3OCH3)"],
@@ -258,47 +258,47 @@ def init_db() -> None:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 "sec3",
-                "Chapter 5 — Organic Chemistry (Part 2)",
-                "Alcohols: Physical Properties & Practice (Sec 3)",
-                "الشرح الكامل لخواص الكحولات الفيزيائية (Hydrogen Bonding, Boiling Point, Solubility, Red Spirit) وحل أهم أسئلة وتريكات امتحانات تالتة ثانوي مع مستر عبد الرحمن.",
+                "Chapter 5",
+                "Lecture 2 — Alcohols: Physical Properties & Exam Practice",
+                "Complete explanation of Alcohols physical properties (Hydrogen Bonding, Boiling Point, Solubility, Red Spirit) plus high-yield Sec 3 exam practice questions.",
                 "TFq8gYH2M-M",
                 "01:16:03",
                 "",
                 0,
-                1,
-                json.dumps(highlights, ensure_ascii=False),
-                json.dumps(quiz, ensure_ascii=False),
+                2,
+                json.dumps(highlights_alc, ensure_ascii=False),
+                json.dumps(quiz_alc, ensure_ascii=False),
                 utc_now_iso(),
             ),
         )
         lesson1_id = cur.lastrowid
 
-        # Free Demo Preview lesson so students can test the player before buying a code
         cur.execute(
             """INSERT INTO lessons
             (grade, chapter, title, description, youtube_id, duration, pdf_url, is_free, order_index, highlights_json, quiz_json, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 "sec3",
-                "Chapter 5 — Organic Chemistry (Part 2)",
-                "Free Preview — Alcohols Overview & Sample Quiz",
-                "حصة تجريبية مجانية تتعرف فيها على نظام شرح SHAMISTRY وجودة الفيديوهات والكويزات قبل تفعيل الكود.",
+                "Chapter 5",
+                "Free Preview — Alcohols Highlights & Quick Quiz",
+                "Free sample lesson inside Chapter 5 (Organic Chemistry) so you can experience THE SHAMISTRY video quality, timestamped exam tricks, and auto-graded quizzes.",
                 "TFq8gYH2M-M",
                 "01:16:03",
                 "",
                 1,
                 0,
-                json.dumps(highlights[:3], ensure_ascii=False),
-                json.dumps(quiz[:2], ensure_ascii=False),
+                json.dumps(highlights_alc[:3], ensure_ascii=False),
+                json.dumps(quiz_alc[:2], ensure_ascii=False),
                 utc_now_iso(),
             ),
         )
 
-        # Seed 5 ready-to-test activation codes for Lesson 1 & Sec 3
+        # Seed ready-to-test activation codes (Lesson, Chapter 5, and Full Sec 3)
         seed_codes = [
-            ("SHAM-SEC3-0001", "lesson", str(lesson1_id), 5, 30, "كود تجريبي للحصة الأولى"),
-            ("SHAM-SEC3-0002", "lesson", str(lesson1_id), 5, 30, "كود تجريبي للحصة الأولى"),
-            ("SHAM-VIP3-2026", "grade",  "sec3",          10, 30, "كود باقة تالتة ثانوي كاملة (شهر)"),
+            ("SHAM-CH5-0001",  "chapter", "sec3:Chapter 5", 5,  30, "Chapter 5 (Organic Chemistry) Full Access"),
+            ("SHAM-SEC3-0001", "lesson",  str(lesson1_id),  5,  30, "Single Lecture Access — Alcohols"),
+            ("SHAM-SEC3-0002", "lesson",  str(lesson1_id),  5,  30, "Single Lecture Access — Alcohols"),
+            ("SHAM-VIP3-2026", "grade",   "sec3",           10, 30, "Full Sec 3 General Secondary Pack"),
         ]
         for code, stype, sval, mv, vd, note in seed_codes:
             cur.execute(
@@ -364,6 +364,7 @@ def check_lesson_access(conn: sqlite3.Connection, user: Optional[dict[str, Any]]
         return {"unlocked": True, "reason": "admin", "remaining_views": None, "code_id": None}
 
     now_iso = utc_now_iso()
+    chapter_key = f"{lesson['grade']}:{lesson['chapter']}"
     codes = conn.execute(
         """SELECT * FROM activation_codes
         WHERE redeemed_by_user_id = ?
@@ -372,10 +373,11 @@ def check_lesson_access(conn: sqlite3.Connection, user: Optional[dict[str, Any]]
           AND (
               scope_type = 'all'
               OR (scope_type = 'grade' AND scope_value = ?)
+              OR (scope_type = 'chapter' AND (scope_value = ? OR scope_value = ?))
               OR (scope_type = 'lesson' AND scope_value = ?)
           )
         ORDER BY max_views = 0 DESC, max_views DESC""",
-        (user["id"], now_iso, lesson["grade"], str(lesson["id"])),
+        (user["id"], now_iso, lesson["grade"], chapter_key, lesson["chapter"], str(lesson["id"])),
     ).fetchall()
 
     if not codes:
@@ -401,10 +403,13 @@ def check_lesson_access(conn: sqlite3.Connection, user: Optional[dict[str, Any]]
 # Pydantic Schemas
 # ---------------------------------------------------------------------------
 
+VALID_GRADES_PATTERN = "^(sec3|sec2_gen|sec2_bac|sec1)$"
+
+
 class RegisterReq(BaseModel):
     name: str = Field(..., min_length=2, max_length=80)
     phone: str = Field(..., min_length=6, max_length=25)
-    grade: str = Field("sec3", pattern="^(sec1|sec2|sec3)$")
+    grade: str = Field("sec3", pattern=VALID_GRADES_PATTERN)
     password: str = Field(..., min_length=4, max_length=64)
 
 
@@ -431,7 +436,7 @@ class QuizQuestion(BaseModel):
 
 
 class LessonCreateReq(BaseModel):
-    grade: str = Field(..., pattern="^(sec1|sec2|sec3)$")
+    grade: str = Field(..., pattern=VALID_GRADES_PATTERN)
     chapter: str = Field(..., min_length=1, max_length=120)
     title: str = Field(..., min_length=2, max_length=160)
     description: str = ""
@@ -445,7 +450,7 @@ class LessonCreateReq(BaseModel):
 
 
 class CodeGenerateReq(BaseModel):
-    scope_type: str = Field(..., pattern="^(lesson|grade|all)$")
+    scope_type: str = Field(..., pattern="^(lesson|chapter|grade|all)$")
     scope_value: str
     count: int = Field(10, ge=1, le=200)
     max_views: int = Field(5, ge=0, le=999)
@@ -544,7 +549,7 @@ def me(user: Optional[dict[str, Any]] = Depends(get_current_user)):
 @app.get("/api/lessons")
 def list_lessons(grade: Optional[str] = None, user: Optional[dict[str, Any]] = Depends(get_current_user)):
     conn = get_db()
-    if grade and grade in ("sec1", "sec2", "sec3"):
+    if grade and grade in ("sec3", "sec2_gen", "sec2_bac", "sec1"):
         rows = conn.execute(
             "SELECT * FROM lessons WHERE grade = ? ORDER BY order_index ASC, id DESC",
             (grade,),
@@ -670,18 +675,25 @@ def redeem_code(req: RedeemReq, user: dict[str, Any] = Depends(require_user)):
     )
     conn.commit()
 
-    scope_desc = "كل المنصة (VIP)"
+    scope_desc = "VIP All-Access"
     if row["scope_type"] == "grade":
-        gmap = {"sec1": "أولى ثانوي (Sec 1)", "sec2": "تانية ثانوي (Sec 2)", "sec3": "تالتة ثانوي (Sec 3)"}
-        scope_desc = f"باقة {gmap.get(row['scope_value'], row['scope_value'])}"
+        gmap = {
+            "sec3": "Sec 3 — General Secondary",
+            "sec2_gen": "Sec 2 — General Secondary",
+            "sec2_bac": "Sec 2 — Baccalaureate",
+            "sec1": "Sec 1 Chemistry",
+        }
+        scope_desc = gmap.get(row["scope_value"], row["scope_value"])
+    elif row["scope_type"] == "chapter":
+        scope_desc = row["scope_value"].split(":", 1)[-1]
     elif row["scope_type"] == "lesson":
         lrow = conn.execute("SELECT title FROM lessons WHERE id = ?", (int(row["scope_value"]),)).fetchone()
-        scope_desc = f"حصة: {lrow['title']}" if lrow else f"حصة #{row['scope_value']}"
+        scope_desc = lrow["title"] if lrow else f"Lesson #{row['scope_value']}"
     conn.close()
 
     return {
         "ok": True,
-        "message": f"مبروك! تم تفعيل الكود بنجاح — اتفتحلك ({scope_desc}) 🎉",
+        "message": f"Code activated! Unlocked: {scope_desc}",
         "scope_type": row["scope_type"],
         "scope_value": row["scope_value"],
         "expires_at": expires_at,
