@@ -4,7 +4,8 @@ const state = {
   user: null,
   activeCodes: [],
   lessons: [],
-  gradeFilter: "all",
+  selectedTrack: "sec3",
+  selectedChapter: null, // null = show 5 chapter folders for Sec 3; "Chapter 5" = open folder
   currentLesson: null,
   authMode: "login",
   ytPlayer: null,
@@ -13,10 +14,49 @@ const state = {
 };
 
 const GRADE_LABELS = {
-  sec1: "أولى ثانوي • Sec 1",
-  sec2: "تانية ثانوي • Sec 2",
-  sec3: "تالتة ثانوي • Sec 3",
+  sec3: "Sec 3 — General Secondary",
+  sec2_gen: "Sec 2 — General Secondary",
+  sec2_bac: "Sec 2 — Baccalaureate",
+  sec1: "Sec 1 Chemistry",
 };
+
+const SEC3_CHAPTERS = [
+  {
+    key: "Chapter 1",
+    num: "CHAPTER 01",
+    title: "Chapter 1",
+    topic: "Transition Elements",
+    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/></svg>`,
+  },
+  {
+    key: "Chapter 2",
+    num: "CHAPTER 02",
+    title: "Chapter 2",
+    topic: "Chemical Analysis",
+    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>`,
+  },
+  {
+    key: "Chapter 3",
+    num: "CHAPTER 03",
+    title: "Chapter 3",
+    topic: "Chemical Equilibrium",
+    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18m-7-7 3-6 3 6a3 3 0 0 1-6 0Zm11 0 3-6 3 6a3 3 0 0 1-6 0ZM5 8h14"/></svg>`,
+  },
+  {
+    key: "Chapter 4",
+    num: "CHAPTER 04",
+    title: "Chapter 4",
+    topic: "Electrochemistry",
+    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  },
+  {
+    key: "Chapter 5",
+    num: "CHAPTER 05",
+    title: "Chapter 5",
+    topic: "Organic Chemistry",
+    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7 12 2"/><circle cx="12" cy="12" r="4"/></svg>`,
+  },
+];
 
 async function api(url, opts = {}) {
   const res = await fetch(url, {
@@ -211,76 +251,164 @@ async function doLogout() {
 }
 
 // ---------------------------------------------------------------------------
-// Lessons Catalog & Code Redemption
+// 3-Track Selector, 5 English Chapter Folders & Lessons View
 // ---------------------------------------------------------------------------
 
-function filterGrade(grade, btn) {
-  state.gradeFilter = grade;
-  document.querySelectorAll("#lessonsSection .tab").forEach((t) => t.classList.remove("active"));
-  btn.classList.add("active");
-  renderLessons();
+function selectTrack(track, btn) {
+  state.selectedTrack = track;
+  state.selectedChapter = null;
+  document.querySelectorAll("#trackGrid .track-card").forEach((c) => c.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderCurriculum();
+}
+
+function openChapterFolder(chapterKey) {
+  state.selectedChapter = chapterKey;
+  renderCurriculum();
+}
+
+function backToChapters() {
+  state.selectedChapter = null;
+  renderCurriculum();
 }
 
 async function loadLessons() {
   const data = await api("/api/lessons");
   state.lessons = data.lessons || [];
-  renderLessons();
+  renderCurriculum();
 }
 
-function renderLessons() {
-  const list =
-    state.gradeFilter === "all"
-      ? state.lessons
-      : state.lessons.filter((l) => l.grade === state.gradeFilter);
+function renderCurriculum() {
+  const mount = document.getElementById("curriculumContent");
+  const countEl = document.getElementById("lessonsCountLabel");
+  const track = state.selectedTrack;
+  const trackLessons = state.lessons.filter((l) => l.grade === track);
 
-  document.getElementById("lessonsCountLabel").textContent = `${list.length} حصة متاحة حالياً`;
-  const grid = document.getElementById("lessonsGrid");
+  // Sec 2 General Secondary or Sec 2 Baccalaureate (separate clean tracks)
+  if (track !== "sec3") {
+    const label = GRADE_LABELS[track] || track;
+    countEl.textContent = `${trackLessons.length} Lectures`;
+    if (!trackLessons.length) {
+      mount.innerHTML = `
+        <div class="empty-state">
+          <div style="display:inline-flex;width:56px;height:56px;border-radius:14px;background:var(--off-white);border:1.5px solid var(--beige-border);align-items:center;justify-content:center;color:var(--navy);">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+          </div>
+          <h3>${escapeHtml(label)} — Coming Soon</h3>
+          <p style="margin:0 auto;max-width:460px;font-size:0.9rem;line-height:1.6;">
+            Dedicated chapters and lectures for <strong>${escapeHtml(label)}</strong> are being prepared and will appear here soon.
+          </p>
+        </div>`;
+      return;
+    }
+    mount.innerHTML = `<div class="grid">${trackLessons.map(renderLessonCard).join("")}</div>`;
+    return;
+  }
 
-  if (!list.length) {
-    grid.innerHTML = `
-      <div class="panel" style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);">
-        لا توجد حصص مضافة في هذا الصف بعد — سيتم إضافتها قريباً.
+  // Sec 3 General Secondary — Level 1: Show 5 Stylish English Chapter Folders
+  if (!state.selectedChapter) {
+    countEl.textContent = `5 Chapters • ${trackLessons.length} Lectures Available`;
+    mount.innerHTML = `
+      <div class="chapters-grid">
+        ${SEC3_CHAPTERS.map((ch) => {
+          const chLessons = trackLessons.filter((l) => (l.chapter || "").startsWith(ch.key));
+          const hasContent = chLessons.length > 0;
+          return `
+          <button class="folder-card ${hasContent ? "featured" : ""}" onclick="openChapterFolder('${ch.key}')">
+            <div class="folder-top">
+              <div class="folder-icon">${ch.icon}</div>
+              <span class="badge ${hasContent ? "badge-orange" : "badge-lightblue"}">
+                ${hasContent ? `${chLessons.length} ${chLessons.length === 1 ? "Lecture" : "Lectures"}` : "Coming Soon"}
+              </span>
+            </div>
+            <div class="folder-num">${ch.num}</div>
+            <h3 class="folder-name">${ch.title}</h3>
+            <div class="folder-topic">${ch.topic}</div>
+            <div class="folder-foot">
+              <span>${hasContent ? "Open Folder" : "Empty Folder"}</span>
+              <span style="color:${hasContent ? "var(--orange)" : "var(--muted)"};">→</span>
+            </div>
+          </button>`;
+        }).join("")}
       </div>`;
     return;
   }
 
-  grid.innerHTML = list
-    .map((l) => {
-      const statusBadge = l.is_free
-        ? `<span class="badge badge-emerald">مجانية</span>`
-        : l.unlocked
-        ? `<span class="badge badge-emerald">مفعّلة${
-            l.remaining_views !== null ? ` • ${l.remaining_views} مشاهدة` : ""
-          }</span>`
-        : `<span class="badge badge-orange">بكود تفعيل</span>`;
+  // Sec 3 General Secondary — Level 2: Inside Selected Chapter Folder
+  const chMeta = SEC3_CHAPTERS.find((c) => c.key === state.selectedChapter) || {
+    title: state.selectedChapter,
+    topic: "Sec 3 Chemistry",
+  };
+  const chLessons = trackLessons.filter((l) => (l.chapter || "").startsWith(state.selectedChapter));
+  countEl.textContent = `${chMeta.title} • ${chLessons.length} Lectures`;
 
-      const actionBtn = l.unlocked
-        ? `<button class="btn btn-navy" style="width:100%;" onclick="openLesson(${l.id})">شاهد الحصة الآن</button>`
-        : `<button class="btn btn-orange" style="width:100%;" onclick="promptUnlock()">فعّل كود لفتح الحصة</button>`;
+  const breadcrumb = `
+    <div class="breadcrumb-bar">
+      <div>
+        <div style="font-size:0.75rem;font-weight:800;color:var(--orange);letter-spacing:0.06em;text-transform:uppercase;">
+          Sec 3 — General Secondary  /  ${escapeHtml(chMeta.title)}
+        </div>
+        <div style="font-size:1.15rem;font-weight:800;color:var(--navy);margin-top:2px;">
+          ${escapeHtml(chMeta.title)} — ${escapeHtml(chMeta.topic)}
+        </div>
+      </div>
+      <button class="btn btn-outline-navy btn-sm" onclick="backToChapters()">← Back to All 5 Chapters</button>
+    </div>`;
 
-      return `
-      <article class="card">
-        <div class="card-thumb">
-          <img src="/static/thumb-alcohols.jpg" alt="${escapeHtml(l.title)}" />
-          <div class="card-thumb-overlay">
-            <span class="badge badge-navy">${GRADE_LABELS[l.grade] || l.grade}</span>
-            ${statusBadge}
-          </div>
+  if (!chLessons.length) {
+    mount.innerHTML =
+      breadcrumb +
+      `
+      <div class="empty-state">
+        <div style="display:inline-flex;width:54px;height:54px;border-radius:14px;background:var(--off-white);border:1.5px solid var(--beige-border);align-items:center;justify-content:center;color:var(--navy);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </div>
-        <div class="card-body">
-          <div style="font-size:0.78rem;color:var(--orange);font-weight:800;">${escapeHtml(l.chapter)}</div>
-          <h3>${escapeHtml(l.title)}</h3>
-          <p class="card-desc">${escapeHtml(l.description || "شرح وتدريبات شاملة مع مستر عبدالرحمن الشامي.")}</p>
-          <div class="card-meta">
-            ${l.duration ? `<span>المدة: ${escapeHtml(l.duration)}</span>` : ""}
-            ${l.quiz_count ? `<span>• ${l.quiz_count} أسئلة كويز</span>` : ""}
-            ${l.has_pdf ? `<span>• مذكرة PDF</span>` : ""}
-          </div>
-          ${actionBtn}
-        </div>
-      </article>`;
-    })
-    .join("");
+        <h3>${escapeHtml(chMeta.title)} (${escapeHtml(chMeta.topic)}) — Coming Soon</h3>
+        <p style="margin:0 auto 16px;max-width:460px;font-size:0.9rem;">
+          Lectures for <strong>${escapeHtml(chMeta.title)}</strong> haven't been uploaded yet. Explore <strong>Chapter 5 — Organic Chemistry</strong> for available lectures!
+        </p>
+        <button class="btn btn-orange btn-sm" onclick="openChapterFolder('Chapter 5')">Go to Chapter 5 (Organic Chemistry) →</button>
+      </div>`;
+    return;
+  }
+
+  mount.innerHTML = breadcrumb + `<div class="grid">${chLessons.map(renderLessonCard).join("")}</div>`;
+}
+
+function renderLessonCard(l) {
+  const statusBadge = l.is_free
+    ? `<span class="badge badge-emerald">FREE PREVIEW</span>`
+    : l.unlocked
+    ? `<span class="badge badge-emerald">UNLOCKED${
+        l.remaining_views !== null ? ` • ${l.remaining_views} views left` : ""
+      }</span>`
+    : `<span class="badge badge-orange">CODE REQUIRED</span>`;
+
+  const actionBtn = l.unlocked
+    ? `<button class="btn btn-navy" style="width:100%;" onclick="openLesson(${l.id})">Watch Lecture Now →</button>`
+    : `<button class="btn btn-orange" style="width:100%;" onclick="promptUnlock()">Redeem Activation Code</button>`;
+
+  return `
+  <article class="card">
+    <div class="card-thumb">
+      <img src="/static/thumb-alcohols.jpg" alt="${escapeHtml(l.title)}" />
+      <div class="card-thumb-overlay">
+        <span class="badge badge-navy">${escapeHtml(l.chapter)}</span>
+        ${statusBadge}
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="font-size:0.76rem;color:var(--orange);font-weight:800;letter-spacing:0.04em;text-transform:uppercase;">${GRADE_LABELS[l.grade] || l.grade}</div>
+      <h3>${escapeHtml(l.title)}</h3>
+      <p class="card-desc">${escapeHtml(l.description || "Complete chemistry explanation and exam practice with Mr. Abdelrahman El-Shamy.")}</p>
+      <div class="card-meta">
+        ${l.duration ? `<span>Duration: ${escapeHtml(l.duration)}</span>` : ""}
+        ${l.quiz_count ? `<span>• ${l.quiz_count} Quiz Questions</span>` : ""}
+        ${l.has_pdf ? `<span>• PDF Booklet</span>` : ""}
+      </div>
+      ${actionBtn}
+    </div>
+  </article>`;
 }
 
 function promptUnlock() {
@@ -516,18 +644,24 @@ function updateScopeValueOptions() {
   if (type === "all") {
     wrap.classList.add("hidden");
     sel.innerHTML = `<option value="all">all</option>`;
+  } else if (type === "chapter") {
+    wrap.classList.remove("hidden");
+    lbl.textContent = "اختر الشابتر (Sec 3)";
+    sel.innerHTML = SEC3_CHAPTERS.map(
+      (ch) => `<option value="sec3:${ch.key}" ${ch.key === "Chapter 5" ? "selected" : ""}>Sec 3 — ${ch.title} (${ch.topic})</option>`
+    ).join("");
   } else if (type === "grade") {
     wrap.classList.remove("hidden");
-    lbl.textContent = "اختر الصف";
+    lbl.textContent = "اختر المسار / الصف";
     sel.innerHTML = `
-      <option value="sec3">تالتة ثانوي (Sec 3)</option>
-      <option value="sec2">تانية ثانوي (Sec 2)</option>
-      <option value="sec1">أولى ثانوي (Sec 1)</option>`;
+      <option value="sec3">Sec 3 — General Secondary</option>
+      <option value="sec2_gen">Sec 2 — General Secondary</option>
+      <option value="sec2_bac">Sec 2 — Baccalaureate</option>`;
   } else {
     wrap.classList.remove("hidden");
     lbl.textContent = "اختر الحصة";
     sel.innerHTML = state.lessons
-      .map((l) => `<option value="${l.id}">[${l.grade.toUpperCase()}] ${escapeHtml(l.title)}</option>`)
+      .map((l) => `<option value="${l.id}">[${l.chapter}] ${escapeHtml(l.title)}</option>`)
       .join("");
   }
 }
@@ -576,10 +710,12 @@ async function loadAdminCodes(status = "all", btn = null) {
     .map((c) => {
       const scopeLabel =
         c.scope_type === "all"
-          ? "VIP كل المنصة"
+          ? "VIP All-Access"
+          : c.scope_type === "chapter"
+          ? c.scope_value.replace("sec3:", "Sec 3 • ")
           : c.scope_type === "grade"
           ? GRADE_LABELS[c.scope_value] || c.scope_value
-          : c.lesson_title || `حصة #${c.scope_value}`;
+          : c.lesson_title || `Lesson #${c.scope_value}`;
 
       const statusBadge =
         c.status === "available"
@@ -704,9 +840,10 @@ function editLesson(id) {
 function resetLessonForm() {
   document.getElementById("editLessonId").value = "";
   document.getElementById("lessonFormTitle").textContent = "إضافة حصة جديدة بلينك يوتيوب";
-  ["lfChapter", "lfTitle", "lfYoutube", "lfDuration", "lfPdf", "lfDesc"].forEach(
+  ["lfTitle", "lfYoutube", "lfDuration", "lfPdf", "lfDesc"].forEach(
     (id) => (document.getElementById(id).value = "")
   );
+  document.getElementById("lfChapter").value = "Chapter 5";
   document.getElementById("lfFree").value = "0";
   document.getElementById("cancelEditBtn").classList.add("hidden");
 }

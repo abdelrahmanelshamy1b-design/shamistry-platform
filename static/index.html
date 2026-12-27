@@ -35,7 +35,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -112,22 +112,50 @@
       </div>
     </div>
 
-    <!-- Main Off-White Content Area -->
+    <!-- Main Off-White Content Area (English Curriculum Tracks & Chapter Folders) -->
     <main class="app-shell">
-      <div class="section-bar" id="lessonsSection">
-        <div>
-          <h2 class="section-title display-font">الحصص والكورسات</h2>
-          <div style="color:var(--muted);font-size:0.86rem;margin-top:2px;" id="lessonsCountLabel"></div>
+      <section class="curriculum-zone" id="lessonsSection" style="margin-top:36px;">
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap;">
+          <div>
+            <div style="color:var(--orange);font-size:0.78rem;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">THE SHAMISTRY CURRICULUM</div>
+            <h2 style="margin:4px 0 0;font-size:1.65rem;color:var(--navy);font-weight:800;">Chemistry Tracks &amp; Chapter Folders</h2>
+          </div>
+          <div style="color:var(--muted);font-size:0.86rem;font-weight:600;" id="lessonsCountLabel"></div>
         </div>
-        <div class="tabs">
-          <button class="tab active" data-grade="all" onclick="filterGrade('all', this)">كل الصفوف</button>
-          <button class="tab" data-grade="sec3" onclick="filterGrade('sec3', this)">تالتة ثانوي (Sec 3)</button>
-          <button class="tab" data-grade="sec2" onclick="filterGrade('sec2', this)">تانية ثانوي (Sec 2)</button>
-          <button class="tab" data-grade="sec1" onclick="filterGrade('sec1', this)">أولى ثانوي (Sec 1)</button>
-        </div>
-      </div>
 
-      <div class="grid" id="lessonsGrid"></div>
+        <!-- 3 Separate Tracks: Sec 3 General Secondary, Sec 2 General Secondary, Sec 2 Baccalaureate -->
+        <div class="track-grid" id="trackGrid">
+          <button class="track-card active" data-track="sec3" onclick="selectTrack('sec3', this)">
+            <div class="track-eyebrow">
+              <span>GENERAL SECONDARY</span>
+              <span class="badge badge-orange">ACTIVE</span>
+            </div>
+            <div class="track-title">Sec 3 Chemistry</div>
+            <div class="track-sub">General Secondary • 5 Chapters (Chapter 1 – Chapter 5)</div>
+          </button>
+
+          <button class="track-card" data-track="sec2_gen" onclick="selectTrack('sec2_gen', this)">
+            <div class="track-eyebrow">
+              <span>GENERAL SECONDARY</span>
+              <span class="badge badge-lightblue">COMING SOON</span>
+            </div>
+            <div class="track-title">Sec 2 — General Secondary</div>
+            <div class="track-sub">Egyptian General Secondary Chemistry Track</div>
+          </button>
+
+          <button class="track-card" data-track="sec2_bac" onclick="selectTrack('sec2_bac', this)">
+            <div class="track-eyebrow">
+              <span>BACCALAUREATE SYSTEM</span>
+              <span class="badge badge-lightblue">COMING SOON</span>
+            </div>
+            <div class="track-title">Sec 2 — Baccalaureate</div>
+            <div class="track-sub">Egyptian Baccalaureate Chemistry Track</div>
+          </button>
+        </div>
+
+        <!-- Dynamic Curriculum View: Either 5 Chapter Folders OR Inside Selected Chapter OR Empty Track -->
+        <div id="curriculumContent"></div>
+      </section>
 
       <!-- Official Shamistry Page Showcase & Teacher Bio -->
       <section class="about-band">
@@ -225,8 +253,9 @@
           <div class="field">
             <label>نوع الكود (يفتح إيه؟)</label>
             <select id="genScopeType" onchange="updateScopeValueOptions()">
+              <option value="chapter">شابتر كامل (Full Chapter — e.g. Chapter 5)</option>
               <option value="lesson">حصة معينة (Single Lesson)</option>
-              <option value="grade">صف كامل (Full Grade)</option>
+              <option value="grade">مسار / صف كامل (Full Track)</option>
               <option value="all">كل المنصة (VIP All-Access)</option>
             </select>
           </div>
@@ -302,16 +331,22 @@
         <input type="hidden" id="editLessonId" value="" />
         <div class="form-grid">
           <div class="field">
-            <label>الصف الدراسي</label>
+            <label>المسار / الصف الدراسي</label>
             <select id="lfGrade">
-              <option value="sec3">تالتة ثانوي (Sec 3)</option>
-              <option value="sec2">تانية ثانوي (Sec 2)</option>
-              <option value="sec1">أولى ثانوي (Sec 1)</option>
+              <option value="sec3">Sec 3 — General Secondary</option>
+              <option value="sec2_gen">Sec 2 — General Secondary</option>
+              <option value="sec2_bac">Sec 2 — Baccalaureate</option>
             </select>
           </div>
           <div class="field">
-            <label>الباب / الوحدة (Chapter)</label>
-            <input id="lfChapter" placeholder="Chapter 5 — Organic Chemistry" />
+            <label>الشابتر (Chapter Folder)</label>
+            <select id="lfChapter">
+              <option value="Chapter 1">Chapter 1 — Transition Elements</option>
+              <option value="Chapter 2">Chapter 2 — Chemical Analysis</option>
+              <option value="Chapter 3">Chapter 3 — Chemical Equilibrium</option>
+              <option value="Chapter 4">Chapter 4 — Electrochemistry</option>
+              <option value="Chapter 5" selected>Chapter 5 — Organic Chemistry</option>
+            </select>
           </div>
           <div class="field">
             <label>عنوان الحصة</label>
@@ -448,11 +483,11 @@
       </div>
 
       <div id="authGradeWrap" class="field hidden" style="margin-bottom:10px;">
-        <label>الصف الدراسي</label>
+        <label>المسار / الصف الدراسي</label>
         <select id="authGrade">
-          <option value="sec3">تالتة ثانوي (Sec 3)</option>
-          <option value="sec2">تانية ثانوي (Sec 2)</option>
-          <option value="sec1">أولى ثانوي (Sec 1)</option>
+          <option value="sec3">Sec 3 — General Secondary</option>
+          <option value="sec2_gen">Sec 2 — General Secondary</option>
+          <option value="sec2_bac">Sec 2 — Baccalaureate</option>
         </select>
       </div>
 
