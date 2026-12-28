@@ -34,6 +34,8 @@ DB_PATH = DATA_DIR / "shamistry.db"
 SECRET_KEY_PATH = DATA_DIR / ".session_secret"
 
 COOKIE_NAME = "shamistry_session"
+ACCESS_COOKIE_NAME = "shamistry_access"
+SESSION_MAX_AGE = 30 * 86400  # 30 days
 
 
 def get_session_secret() -> bytes:
@@ -73,25 +75,79 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def create_session_token(user_id: int, role: str) -> str:
-    exp = int((datetime.now(timezone.utc) + timedelta(days=14)).timestamp())
-    payload = f"{user_id}:{role}:{exp}"
-    sig = hmac.new(SESSION_SECRET, payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{payload}:{sig}"
+def _sign_b64_payload(data: dict[str, Any]) -> str:
+    raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    sig = hmac.new(SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{b64}.{sig}"
 
 
-def verify_session_token(token: str) -> Optional[tuple[int, str]]:
+def _verify_b64_payload(token: str) -> Optional[dict[str, Any]]:
+    try:
+        b64, sig = token.rsplit(".", 1)
+        expected = hmac.new(SESSION_SECRET, b64.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return None
+        padded = b64 + "=" * (-len(b64) % 4)
+        return json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+    except Exception:
+        return None
+
+
+def create_session_token(user: dict[str, Any], days: int = 30) -> str:
+    exp = int((datetime.now(timezone.utc) + timedelta(days=days)).timestamp())
+    return _sign_b64_payload({
+        "uid": int(user["id"]),
+        "name": str(user["name"]),
+        "phone": str(user["phone"]),
+        "grade": str(user.get("grade", "sec3")),
+        "role": str(user["role"]),
+        "exp": exp,
+    })
+
+
+def verify_session_token(token: str) -> Optional[dict[str, Any]]:
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    if "." in token:
+        data = _verify_b64_payload(token)
+        if not data or int(data.get("exp", 0)) < now_ts:
+            return None
+        return data
+    # Backward compatibility with legacy id:role:exp:sig tokens
     try:
         user_id_s, role, exp_s, sig = token.split(":", 3)
         payload = f"{user_id_s}:{role}:{exp_s}"
         expected = hmac.new(SESSION_SECRET, payload.encode("utf-8"), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(sig, expected):
             return None
-        if int(exp_s) < int(datetime.now(timezone.utc).timestamp()):
+        if int(exp_s) < now_ts:
             return None
-        return int(user_id_s), role
+        return {"uid": int(user_id_s), "role": role, "legacy": True}
     except Exception:
         return None
+
+
+def get_signed_access_passes(request: Request, user_phone: Optional[str] = None) -> list[dict[str, Any]]:
+    token = request.cookies.get(ACCESS_COOKIE_NAME)
+    if not token:
+        return []
+    data = _verify_b64_payload(token)
+    if not data or not isinstance(data.get("passes"), list):
+        return []
+    if user_phone and data.get("phone") and data["phone"].lower() != user_phone.lower():
+        return []
+    now_iso = utc_now_iso()
+    valid: list[dict[str, Any]] = []
+    for p in data["passes"]:
+        exp = p.get("expires_at")
+        if exp and exp <= now_iso:
+            continue
+        valid.append(p)
+    return valid
+
+
+def create_access_cookie_value(user_phone: str, passes: list[dict[str, Any]]) -> str:
+    return _sign_b64_payload({"phone": user_phone, "passes": passes[-10:]})
 
 
 def extract_youtube_id(url_or_id: str) -> str:
@@ -216,6 +272,43 @@ def init_db() -> None:
     # Seed initial real SHAMISTRY Chapter 5 lessons if empty
     lesson_count = cur.execute("SELECT COUNT(*) AS c FROM lessons").fetchone()["c"]
     if lesson_count == 0:
+        highlights_lec1 = [
+            {"time": 14,   "label": "00:14 — Organic Foundation: Functional Groups", "type": "TIP"},
+            {"time": 1505, "label": "25:05 — Key Difference: Amide vs Amine", "type": "TIP"},
+            {"time": 1656, "label": "27:36 — High-Yield Sec 3 Exam Point", "type": "EXAM"},
+            {"time": 2432, "label": "40:32 — IUPAC Trap: Correct Numbering Direction", "type": "TRAP"},
+            {"time": 2927, "label": "48:47 — Previous Year Exam Question Idea", "type": "EXAM"},
+            {"time": 3363, "label": "56:03 — Quick Check: Molecular Formula Trick", "type": "TRAP"},
+            {"time": 3944, "label": "01:05:44 — Sec 3 Exam Mindset (46 Questions Strategy)", "type": "EXAM"},
+            {"time": 5265, "label": "01:27:45 — Key Ethanol Note", "type": "TIP"},
+        ]
+        quiz_lec1 = [
+            {
+                "question": "Which functional group distinguishes an Amide from an Amine?",
+                "options": ["Hydroxyl group (-OH)", "Carbonyl bonded to amino group (-CONH2) vs (-NH2)", "Ether linkage (-O-)", "Aldehyde group (-CHO)"],
+                "correct": 1,
+                "explanation": "Amides contain a carbonyl group directly attached to a nitrogen atom (-CONH2), whereas Amines contain an amino group (-NH2) directly attached to a hydrocarbon carbon."
+            },
+            {
+                "question": "When naming an alcohol by the IUPAC system, numbering of the longest continuous carbon chain must start from the end:",
+                "options": ["Nearest to any alkyl branch", "Nearest to the hydroxyl (-OH) functional group", "With the largest number of methyl groups", "From left to right only"],
+                "correct": 1,
+                "explanation": "In IUPAC nomenclature for alcohols, the hydroxyl (-OH) functional group takes priority over alkyl branches and must receive the lowest possible locant number."
+            },
+            {
+                "question": "Alcohols and Ethers with the same number of carbon atoms share which general molecular formula?",
+                "options": ["CnH2nO2", "CnH2nO", "CnH2n+2O", "CnH2n-2O"],
+                "correct": 2,
+                "explanation": "Monohydric saturated aliphatic alcohols and saturated aliphatic ethers are functional group isomers sharing the general formula CnH2n+2O."
+            },
+            {
+                "question": "How is a secondary (2°) alcohol structurally identified?",
+                "options": ["The carbinol carbon is bonded to 2 hydrogen atoms and 1 alkyl group", "The carbinol carbon is bonded to 1 hydrogen atom and 2 alkyl groups", "The carbinol carbon is bonded to 3 alkyl groups and no hydrogen", "The molecule contains two -OH groups"],
+                "correct": 1,
+                "explanation": "In a secondary (2°) alcohol, the carbinol carbon attached to -OH carries exactly 1 hydrogen atom and 2 carbon (alkyl) groups (R2CH-OH)."
+            }
+        ]
+
         highlights_alc = [
             {"time": 33,   "label": "00:33 — High-Yield Exam Point", "type": "EXAM"},
             {"time": 299,  "label": "04:59 — Converted Alcohol (Red Spirit)", "type": "FUN"},
@@ -259,6 +352,27 @@ def init_db() -> None:
             (
                 "sec3",
                 "Chapter 5",
+                "Lecture 1 — Hydrocarbon Derivatives & Alcohols Introduction",
+                "Complete foundation of Organic Chemistry Part 2: Functional Groups, Hydrocarbon Derivatives, Alcohols classification, IUPAC nomenclature traps, and high-yield Sec 3 exam insights.",
+                "kyIrnbz9GNU",
+                "01:49:50",
+                "",
+                0,
+                1,
+                json.dumps(highlights_lec1, ensure_ascii=False),
+                json.dumps(quiz_lec1, ensure_ascii=False),
+                utc_now_iso(),
+            ),
+        )
+        lesson1_id = cur.lastrowid
+
+        cur.execute(
+            """INSERT INTO lessons
+            (grade, chapter, title, description, youtube_id, duration, pdf_url, is_free, order_index, highlights_json, quiz_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                "sec3",
+                "Chapter 5",
                 "Lecture 2 — Alcohols: Physical Properties & Exam Practice",
                 "Complete explanation of Alcohols physical properties (Hydrogen Bonding, Boiling Point, Solubility, Red Spirit) plus high-yield Sec 3 exam practice questions.",
                 "TFq8gYH2M-M",
@@ -271,7 +385,7 @@ def init_db() -> None:
                 utc_now_iso(),
             ),
         )
-        lesson1_id = cur.lastrowid
+        lesson2_id = cur.lastrowid
 
         cur.execute(
             """INSERT INTO lessons
@@ -296,9 +410,9 @@ def init_db() -> None:
         # Seed ready-to-test activation codes (Lesson, Chapter 5, and Full Sec 3)
         seed_codes = [
             ("SHAM-CH5-0001",  "chapter", "sec3:Chapter 5", 5,  30, "Chapter 5 (Organic Chemistry) Full Access"),
-            ("SHAM-SEC3-0001", "lesson",  str(lesson1_id),  5,  30, "Single Lecture Access — Alcohols"),
-            ("SHAM-SEC3-0002", "lesson",  str(lesson1_id),  5,  30, "Single Lecture Access — Alcohols"),
-            ("SHAM-VIP3-2026", "grade",   "sec3",           10, 30, "Full Sec 3 General Secondary Pack"),
+            ("SHAM-SEC3-0001", "lesson",  str(lesson1_id),  5,  30, "Single Lecture Access — Lecture 1"),
+            ("SHAM-SEC3-0002", "lesson",  str(lesson2_id),  5,  30, "Single Lecture Access — Lecture 2"),
+            ("SHAM-VIP3-2026", "grade",   "sec3",           0,  30, "Full Sec 3 General Secondary Pack (Unlimited)"),
         ]
         for code, stype, sval, mv, vd, note in seed_codes:
             cur.execute(
@@ -307,6 +421,37 @@ def init_db() -> None:
                 VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 (code, stype, sval, mv, vd, note, utc_now_iso()),
             )
+
+    # Always ensure the 20 Monthly Full-Access Codes (30 Days, Unlimited Views, Entire Platform) exist
+    monthly_all_access_codes = [
+        "SHAM-5PL2-SF9M",
+        "SHAM-5WZ4-TYU4",
+        "SHAM-8D47-HFZ8",
+        "SHAM-9N2T-J4PV",
+        "SHAM-9NC4-DVBN",
+        "SHAM-AFYW-VSFM",
+        "SHAM-ASUL-GK4Z",
+        "SHAM-AY4C-7SJY",
+        "SHAM-B3VD-GV8Z",
+        "SHAM-BXXT-EEYH",
+        "SHAM-CQH5-ZT9H",
+        "SHAM-CX5N-WB26",
+        "SHAM-H3Y5-EWAC",
+        "SHAM-KS6B-VLD8",
+        "SHAM-Q7WX-CZTF",
+        "SHAM-R6Q6-YF3Q",
+        "SHAM-RR8T-X9LJ",
+        "SHAM-TXQJ-WA8R",
+        "SHAM-ZJ46-F8XS",
+        "SHAM-ZZ8E-AHVL",
+    ]
+    for idx, mcode in enumerate(monthly_all_access_codes, 1):
+        cur.execute(
+            """INSERT OR IGNORE INTO activation_codes
+            (code, scope_type, scope_value, max_views, validity_days, note, created_at)
+            VALUES (?, 'all', 'all', 0, 30, ?, ?)""",
+            (mcode, f"Monthly Full-Access Pass (30 Days — Unlimited Views) #{idx:02d}", utc_now_iso()),
+        )
 
     conn.commit()
     conn.close()
@@ -332,12 +477,34 @@ def get_current_user(request: Request) -> Optional[dict[str, Any]]:
     parsed = verify_session_token(token)
     if not parsed:
         return None
-    user_id, _ = parsed
     conn = get_db()
     row = conn.execute(
         "SELECT id, name, phone, grade, role, created_at FROM users WHERE id = ?",
-        (user_id,),
+        (parsed["uid"],),
     ).fetchone()
+    if not row and parsed.get("phone"):
+        row = conn.execute(
+            "SELECT id, name, phone, grade, role, created_at FROM users WHERE LOWER(phone) = LOWER(?)",
+            (parsed["phone"],),
+        ).fetchone()
+    # Auto-restore student row if serverless /tmp cold-started so 30-day sessions never break
+    if not row and not parsed.get("legacy") and parsed.get("role") == "student" and parsed.get("phone"):
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT OR IGNORE INTO users (name, phone, grade, role, password_hash, created_at) VALUES (?, ?, ?, 'student', ?, ?)",
+            (
+                parsed.get("name", "Student"),
+                parsed["phone"],
+                parsed.get("grade", "sec3"),
+                hash_password(secrets.token_hex(16)),
+                utc_now_iso(),
+            ),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT id, name, phone, grade, role, created_at FROM users WHERE LOWER(phone) = LOWER(?)",
+            (parsed["phone"],),
+        ).fetchone()
     conn.close()
     return dict(row) if row else None
 
@@ -354,7 +521,25 @@ def require_admin(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any
     return user
 
 
-def check_lesson_access(conn: sqlite3.Connection, user: Optional[dict[str, Any]], lesson: sqlite3.Row) -> dict[str, Any]:
+def _pass_matches_lesson(scope_type: str, scope_value: str, lesson: sqlite3.Row) -> bool:
+    if scope_type == "all":
+        return True
+    if scope_type == "grade" and scope_value == lesson["grade"]:
+        return True
+    if scope_type == "chapter":
+        chapter_key = f"{lesson['grade']}:{lesson['chapter']}"
+        return scope_value == chapter_key or scope_value == lesson["chapter"]
+    if scope_type == "lesson" and scope_value == str(lesson["id"]):
+        return True
+    return False
+
+
+def check_lesson_access(
+    conn: sqlite3.Connection,
+    user: Optional[dict[str, Any]],
+    lesson: sqlite3.Row,
+    request: Optional[Request] = None,
+) -> dict[str, Any]:
     """Return access status without leaking YouTube ID if locked."""
     if lesson["is_free"]:
         return {"unlocked": True, "reason": "free", "remaining_views": None, "code_id": None}
@@ -380,9 +565,6 @@ def check_lesson_access(conn: sqlite3.Connection, user: Optional[dict[str, Any]]
         (user["id"], now_iso, lesson["grade"], chapter_key, lesson["chapter"], str(lesson["id"])),
     ).fetchall()
 
-    if not codes:
-        return {"unlocked": False, "reason": "code_required", "remaining_views": None, "code_id": None}
-
     view_row = conn.execute(
         "SELECT views_count FROM lesson_views WHERE user_id = ? AND lesson_id = ?",
         (user["id"], lesson["id"]),
@@ -396,7 +578,26 @@ def check_lesson_access(conn: sqlite3.Connection, user: Optional[dict[str, Any]]
         if used_views < mv:
             return {"unlocked": True, "reason": "code", "remaining_views": mv - used_views, "code_id": c["id"], "expires_at": c["expires_at"]}
 
-    return {"unlocked": False, "reason": "views_exhausted", "remaining_views": 0, "code_id": None}
+    # Also honor cryptographically signed 30-day pass cookie so serverless cold starts never lock out paid students
+    if request is not None:
+        signed_passes = get_signed_access_passes(request, user["phone"])
+        for sp in signed_passes:
+            if not _pass_matches_lesson(sp.get("scope_type", ""), str(sp.get("scope_value", "")), lesson):
+                continue
+            # Respect revocation if code exists in DB
+            db_code = conn.execute("SELECT id, is_revoked FROM activation_codes WHERE UPPER(code) = ?", (str(sp.get("code", "")).upper(),)).fetchone()
+            if db_code and db_code["is_revoked"]:
+                continue
+            mv = int(sp.get("max_views", 0))
+            cid = db_code["id"] if db_code else None
+            if mv == 0:
+                return {"unlocked": True, "reason": "code", "remaining_views": None, "code_id": cid, "expires_at": sp.get("expires_at")}
+            if used_views < mv:
+                return {"unlocked": True, "reason": "code", "remaining_views": mv - used_views, "code_id": cid, "expires_at": sp.get("expires_at")}
+
+    if codes:
+        return {"unlocked": False, "reason": "views_exhausted", "remaining_views": 0, "code_id": None}
+    return {"unlocked": False, "reason": "code_required", "remaining_views": None, "code_id": None}
 
 
 # ---------------------------------------------------------------------------
@@ -493,8 +694,8 @@ def register(req: RegisterReq, response: Response):
     user = dict(cur.execute("SELECT id, name, phone, grade, role, created_at FROM users WHERE id = ?", (user_id,)).fetchone())
     conn.close()
 
-    token = create_session_token(user_id, "student")
-    response.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", max_age=14 * 86400)
+    token = create_session_token(user, days=30)
+    response.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", max_age=SESSION_MAX_AGE)
     return {"user": user}
 
 
@@ -507,27 +708,27 @@ def login(req: LoginReq, response: Response):
     if not row or not verify_password(req.password, row["password_hash"]):
         raise HTTPException(status_code=401, detail="رقم التليفون أو كلمة السر غير صحيحة")
 
-    token = create_session_token(row["id"], row["role"])
-    response.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", max_age=14 * 86400)
-    return {
-        "user": {
-            "id": row["id"],
-            "name": row["name"],
-            "phone": row["phone"],
-            "grade": row["grade"],
-            "role": row["role"],
-        }
+    user_dict = {
+        "id": row["id"],
+        "name": row["name"],
+        "phone": row["phone"],
+        "grade": row["grade"],
+        "role": row["role"],
     }
+    token = create_session_token(user_dict, days=30)
+    response.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", max_age=SESSION_MAX_AGE)
+    return {"user": user_dict}
 
 
 @app.post("/api/auth/logout")
 def logout(response: Response):
     response.delete_cookie(COOKIE_NAME)
+    response.delete_cookie(ACCESS_COOKIE_NAME)
     return {"ok": True}
 
 
 @app.get("/api/auth/me")
-def me(user: Optional[dict[str, Any]] = Depends(get_current_user)):
+def me(request: Request, user: Optional[dict[str, Any]] = Depends(get_current_user)):
     if not user:
         return {"user": None, "active_codes": []}
     conn = get_db()
@@ -539,7 +740,13 @@ def me(user: Optional[dict[str, Any]] = Depends(get_current_user)):
         (user["id"],),
     ).fetchall()
     conn.close()
-    return {"user": user, "active_codes": [dict(c) for c in codes]}
+    merged = [dict(c) for c in codes]
+    seen_codes = {c["code"].upper() for c in merged}
+    for sp in get_signed_access_passes(request, user["phone"]):
+        if str(sp.get("code", "")).upper() not in seen_codes:
+            merged.append(sp)
+            seen_codes.add(str(sp.get("code", "")).upper())
+    return {"user": user, "active_codes": merged}
 
 
 # ---------------------------------------------------------------------------
@@ -547,7 +754,7 @@ def me(user: Optional[dict[str, Any]] = Depends(get_current_user)):
 # ---------------------------------------------------------------------------
 
 @app.get("/api/lessons")
-def list_lessons(grade: Optional[str] = None, user: Optional[dict[str, Any]] = Depends(get_current_user)):
+def list_lessons(request: Request, grade: Optional[str] = None, user: Optional[dict[str, Any]] = Depends(get_current_user)):
     conn = get_db()
     if grade and grade in ("sec3", "sec2_gen", "sec2_bac", "sec1"):
         rows = conn.execute(
@@ -559,7 +766,7 @@ def list_lessons(grade: Optional[str] = None, user: Optional[dict[str, Any]] = D
 
     result = []
     for r in rows:
-        access = check_lesson_access(conn, user, r)
+        access = check_lesson_access(conn, user, r, request)
         quiz_list = json.loads(r["quiz_json"] or "[]")
         item = {
             "id": r["id"],
@@ -588,14 +795,14 @@ def list_lessons(grade: Optional[str] = None, user: Optional[dict[str, Any]] = D
 
 
 @app.get("/api/lessons/{lesson_id}/watch")
-def watch_lesson(lesson_id: int, user: Optional[dict[str, Any]] = Depends(get_current_user)):
+def watch_lesson(lesson_id: int, request: Request, user: Optional[dict[str, Any]] = Depends(get_current_user)):
     conn = get_db()
     lesson = conn.execute("SELECT * FROM lessons WHERE id = ?", (lesson_id,)).fetchone()
     if not lesson:
         conn.close()
         raise HTTPException(status_code=404, detail="الحصة غير موجودة")
 
-    access = check_lesson_access(conn, user, lesson)
+    access = check_lesson_access(conn, user, lesson, request)
     if not access["unlocked"]:
         conn.close()
         reason_map = {
@@ -650,7 +857,7 @@ def watch_lesson(lesson_id: int, user: Optional[dict[str, Any]] = Depends(get_cu
 
 
 @app.post("/api/codes/redeem")
-def redeem_code(req: RedeemReq, user: dict[str, Any] = Depends(require_user)):
+def redeem_code(req: RedeemReq, request: Request, response: Response, user: dict[str, Any] = Depends(require_user)):
     code_clean = re.sub(r"\s+", "", req.code).upper()
     conn = get_db()
     row = conn.execute("SELECT * FROM activation_codes WHERE UPPER(code) = ?", (code_clean,)).fetchone()
@@ -675,7 +882,28 @@ def redeem_code(req: RedeemReq, user: dict[str, Any] = Depends(require_user)):
     )
     conn.commit()
 
-    scope_desc = "VIP All-Access"
+    # Persist pass inside HMAC-signed HttpOnly cookie so 30-day access survives serverless cold starts
+    existing_passes = get_signed_access_passes(request, user["phone"])
+    new_pass = {
+        "code": row["code"],
+        "scope_type": row["scope_type"],
+        "scope_value": row["scope_value"],
+        "max_views": row["max_views"],
+        "redeemed_at": now.isoformat(),
+        "expires_at": expires_at,
+        "note": row["note"],
+    }
+    updated_passes = [p for p in existing_passes if str(p.get("code", "")).upper() != row["code"].upper()] + [new_pass]
+    cookie_max_age = max(row["validity_days"], 30) * 86400 if row["validity_days"] > 0 else 365 * 86400
+    response.set_cookie(
+        ACCESS_COOKIE_NAME,
+        create_access_cookie_value(user["phone"], updated_passes),
+        httponly=True,
+        samesite="lax",
+        max_age=cookie_max_age,
+    )
+
+    scope_desc = "Full Platform VIP All-Access (30 Days — Unlimited)"
     if row["scope_type"] == "grade":
         gmap = {
             "sec3": "Sec 3 — General Secondary",
