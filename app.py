@@ -373,7 +373,7 @@ def init_db() -> None:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 "sec3",
-                "Chapter 5",
+                "Chapter 5 — Hydrocarbon Derivatives",
                 "Lecture 1 — Hydrocarbon Derivatives & Alcohols Introduction",
                 "Complete foundation of Organic Chemistry Part 2: Functional Groups, Hydrocarbon Derivatives, Alcohols classification, IUPAC nomenclature traps, and high-yield Sec 3 exam insights.",
                 "kyIrnbz9GNU",
@@ -394,7 +394,7 @@ def init_db() -> None:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 "sec3",
-                "Chapter 5",
+                "Chapter 5 — Hydrocarbon Derivatives",
                 "Lecture 2 — Alcohols: Physical Properties & Exam Practice",
                 "Complete explanation of Alcohols physical properties (Hydrogen Bonding, Boiling Point, Solubility, Red Spirit) plus high-yield Sec 3 exam practice questions.",
                 "TFq8gYH2M-M",
@@ -415,9 +415,9 @@ def init_db() -> None:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 "sec3",
-                "Chapter 5",
+                "Chapter 5 — Hydrocarbon Derivatives",
                 "Free Preview — Alcohols Highlights & Quick Quiz",
-                "Free sample lesson inside Chapter 5 (Organic Chemistry) so you can experience THE SHAMISTRY video quality, timestamped exam tricks, and auto-graded quizzes.",
+                "Free sample lesson inside Chapter 5 — Hydrocarbon Derivatives so you can experience THE SHAMISTRY video quality, timestamped exam tricks, and auto-graded quizzes.",
                 "TFq8gYH2M-M",
                 "01:16:03",
                 "",
@@ -571,7 +571,12 @@ def _pass_matches_lesson(scope_type: str, scope_value: str, lesson: sqlite3.Row)
         return True
     if scope_type == "chapter":
         chapter_key = f"{lesson['grade']}:{lesson['chapter']}"
-        return scope_value == chapter_key or scope_value == lesson["chapter"]
+        return (
+            scope_value == chapter_key
+            or scope_value == lesson["chapter"]
+            or chapter_key.startswith(scope_value)
+            or lesson["chapter"].startswith(scope_value)
+        )
     if scope_type == "lesson" and scope_value == str(lesson["id"]):
         return True
     return False
