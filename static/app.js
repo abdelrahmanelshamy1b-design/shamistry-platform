@@ -108,7 +108,7 @@ async function refreshMe() {
     } else {
       summary.innerHTML =
         state.activeCodes.length > 0
-          ? `عندك <strong style="color:var(--success)">${state.activeCodes.length}</strong> كود مفعّل على حسابك حالياً.`
+          ? `عندك <strong style="color:var(--good)">${state.activeCodes.length}</strong> كود مفعّل على حسابك حالياً.`
           : "اكتب الكود هنا عشان تفتح الحصة أو الباقة فوراً على حسابك.";
     }
   } else {
@@ -257,11 +257,11 @@ function renderCurriculum() {
     if (!trackLessons.length) {
       mount.innerHTML = `
         <div class="empty-state">
-          <div style="display:inline-flex;width:56px;height:56px;border-radius:14px;background:var(--off-white);border:1.5px solid var(--beige-border);align-items:center;justify-content:center;color:var(--navy);">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+          <div class="icon-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
           </div>
           <h3>${escapeHtml(label)} — Coming Soon</h3>
-          <p style="margin:0 auto;max-width:460px;font-size:0.9rem;line-height:1.6;">
+          <p>
             Dedicated chapters and lectures for <strong>${escapeHtml(label)}</strong> are being prepared and will appear here soon.
           </p>
         </div>`;
@@ -282,17 +282,16 @@ function renderCurriculum() {
           return `
           <button class="folder-card ${hasContent ? "featured" : ""}" onclick="openChapterFolder('${ch.key}')">
             <div class="folder-top">
-              <div class="folder-icon">${ch.icon}</div>
-              <span class="badge ${hasContent ? "badge-orange" : "badge-lightblue"}">
+              <div class="icon-badge">${ch.icon}</div>
+              <span class="badge ${hasContent ? "badge-orange" : "badge-neutral"}">
                 ${hasContent ? `${chLessons.length} ${chLessons.length === 1 ? "Lecture" : "Lectures"}` : "Coming Soon"}
               </span>
             </div>
-            <div class="folder-num">${ch.num}</div>
             <h3 class="folder-name">${ch.title}</h3>
             <div class="folder-topic">${ch.topic}</div>
             <div class="folder-foot">
               <span>${hasContent ? "Open Folder" : "Empty Folder"}</span>
-              <span style="color:${hasContent ? "var(--orange)" : "var(--muted)"};">→</span>
+              <span>→</span>
             </div>
           </button>`;
         }).join("")}
@@ -311,14 +310,14 @@ function renderCurriculum() {
   const breadcrumb = `
     <div class="breadcrumb-bar">
       <div>
-        <div style="font-size:0.75rem;font-weight:800;color:var(--orange);letter-spacing:0.06em;text-transform:uppercase;">
+        <div class="eyebrow">
           Sec 3 — General Secondary  /  ${escapeHtml(chMeta.title)}
         </div>
-        <div style="font-size:1.15rem;font-weight:800;color:var(--navy);margin-top:2px;">
+        <div class="breadcrumb-title">
           ${escapeHtml(chMeta.title)} — ${escapeHtml(chMeta.topic)}
         </div>
       </div>
-      <button class="btn btn-outline-navy btn-sm" onclick="backToChapters()">← Back to All 5 Chapters</button>
+      <button class="btn btn-dark btn-sm" onclick="backToChapters()">← Back to All 5 Chapters</button>
     </div>`;
 
   if (!chLessons.length) {
@@ -326,11 +325,11 @@ function renderCurriculum() {
       breadcrumb +
       `
       <div class="empty-state">
-        <div style="display:inline-flex;width:54px;height:54px;border-radius:14px;background:var(--off-white);border:1.5px solid var(--beige-border);align-items:center;justify-content:center;color:var(--navy);">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </div>
         <h3>${escapeHtml(chMeta.title)} (${escapeHtml(chMeta.topic)}) — Coming Soon</h3>
-        <p style="margin:0 auto 16px;max-width:460px;font-size:0.9rem;">
+        <p>
           Lectures for <strong>${escapeHtml(chMeta.title)}</strong> haven't been uploaded yet. Explore <strong>Chapter 5 — Organic Chemistry</strong> for available lectures!
         </p>
         <button class="btn btn-orange btn-sm" onclick="openChapterFolder('Chapter 5')">Go to Chapter 5 (Organic Chemistry) →</button>
@@ -341,7 +340,17 @@ function renderCurriculum() {
   mount.innerHTML = breadcrumb + `<div class="grid">${chLessons.map(renderLessonCard).join("")}</div>`;
 }
 
+const PLAY_ICON = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
+const LOCK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+
+// The number in the title ("Lecture 2 — …") wins; otherwise use the teacher's display order.
+function lectureNumber(l) {
+  const inTitle = /lecture\s*(\d+)/i.exec(l.title || "");
+  return String(inTitle ? Number(inTitle[1]) : Number(l.order_index) || 0).padStart(2, "0");
+}
+
 function renderLessonCard(l) {
+  const isOpen = l.unlocked || l.is_free;
   const statusBadge = l.is_free
     ? `<span class="badge badge-emerald">FREE PREVIEW</span>`
     : l.unlocked
@@ -350,27 +359,30 @@ function renderLessonCard(l) {
       }</span>`
     : `<span class="badge badge-orange">CODE REQUIRED</span>`;
 
-  const actionBtn = l.unlocked
-    ? `<button class="btn btn-navy" style="width:100%;" onclick="openLesson(${l.id})">Watch Lecture Now →</button>`
-    : `<button class="btn btn-orange" style="width:100%;" onclick="promptUnlock()">Redeem Activation Code</button>`;
+  const actionBtn = isOpen
+    ? `<button class="btn btn-dark" onclick="openLesson(${l.id})">Watch Lecture Now →</button>`
+    : `<button class="btn btn-orange" onclick="promptUnlock()">Redeem Activation Code</button>`;
 
   return `
-  <article class="card">
-    <div class="card-thumb">
-      <img src="/static/thumb-alcohols.jpg" alt="${escapeHtml(l.title)}" />
-      <div class="card-thumb-overlay">
-        <span class="badge badge-navy">${escapeHtml(l.chapter)}</span>
+  <article class="lesson-card ${isOpen ? "open" : "locked"}">
+    <div class="lesson-top">
+      <div class="lesson-top-row">
+        <span class="lesson-chapter">${escapeHtml(l.chapter)}</span>
         ${statusBadge}
       </div>
+      <div class="lesson-top-main">
+        <span class="lesson-num">${lectureNumber(l)}</span>
+        <span class="lesson-icon">${isOpen ? PLAY_ICON : LOCK_ICON}</span>
+      </div>
     </div>
-    <div class="card-body">
-      <div style="font-size:0.76rem;color:var(--orange);font-weight:800;letter-spacing:0.04em;text-transform:uppercase;">${GRADE_LABELS[l.grade] || l.grade}</div>
+    <div class="lesson-body">
+      <div class="eyebrow">${escapeHtml(GRADE_LABELS[l.grade] || l.grade)}</div>
       <h3>${escapeHtml(l.title)}</h3>
-      <p class="card-desc">${escapeHtml(l.description || "Complete chemistry explanation and exam practice with Mr. Abdelrahman El-Shamy.")}</p>
-      <div class="card-meta">
+      <p class="lesson-desc">${escapeHtml(l.description || "Complete chemistry explanation and exam practice with Mr. Abdelrahman El-Shamy.")}</p>
+      <div class="lesson-meta">
         ${l.duration ? `<span>Duration: ${escapeHtml(l.duration)}</span>` : ""}
-        ${l.quiz_count ? `<span>• ${l.quiz_count} Quiz Questions</span>` : ""}
-        ${l.has_pdf ? `<span>• PDF Booklet</span>` : ""}
+        ${l.quiz_count ? `<span>${l.quiz_count} Quiz Questions</span>` : ""}
+        ${l.has_pdf ? `<span>PDF Booklet</span>` : ""}
       </div>
       ${actionBtn}
     </div>
@@ -438,7 +450,7 @@ async function openLesson(lessonId) {
     document.getElementById("watchDesc").textContent = l.description || "";
 
     const badges = [];
-    if (l.duration) badges.push(`<span class="badge badge-navy">المدة: ${escapeHtml(l.duration)}</span>`);
+    if (l.duration) badges.push(`<span class="badge badge-dark">المدة: ${escapeHtml(l.duration)}</span>`);
     if (l.remaining_views !== null && l.remaining_views !== undefined) {
       badges.push(`<span class="badge badge-orange-soft">متبقي ${l.remaining_views} مشاهدة</span>`);
     }
@@ -465,18 +477,18 @@ async function openLesson(lessonId) {
 
     const hlWrap = document.getElementById("watchHighlights");
     if (l.highlights && l.highlights.length) {
-      const colorMap = { EXAM: "badge-orange", TRAP: "badge-orange-soft", TIP: "badge-lightblue", FUN: "badge-navy" };
+      const colorMap = { EXAM: "badge-orange", TRAP: "badge-orange-soft", TIP: "badge-neutral", FUN: "badge-dark" };
       hlWrap.innerHTML = l.highlights
         .map(
           (h) => `
           <button class="highlight-item" onclick="seekVideo(${Number(h.time) || 0})">
             <span>${escapeHtml(h.label)}</span>
-            <span class="badge ${colorMap[h.type] || "badge-lightblue"}">${escapeHtml(h.type || "TIP")}</span>
+            <span class="badge ${colorMap[h.type] || "badge-neutral"}">${escapeHtml(h.type || "TIP")}</span>
           </button>`
         )
         .join("");
     } else {
-      hlWrap.innerHTML = `<div style="color:var(--muted);font-size:0.86rem;">استمتع بالشرح المركز بدون أي تقطيع.</div>`;
+      hlWrap.innerHTML = `<div style="color:var(--m);font-size:0.9rem;">استمتع بالشرح المركز بدون أي تقطيع.</div>`;
     }
 
     const qPanel = document.getElementById("watchQuizPanel");
@@ -499,7 +511,7 @@ async function openLesson(lessonId) {
               </label>`
               )
               .join("")}
-            <div class="hidden" id="quizExp_${qi}" style="margin-top:8px;font-size:0.84rem;color:var(--light-blue-deep);font-weight:600;direction:ltr;text-align:left;"></div>
+            <div class="quiz-exp hidden" id="quizExp_${qi}"></div>
           </div>`
         )
         .join("");

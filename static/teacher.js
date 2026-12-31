@@ -118,11 +118,11 @@ async function loadAdminDashboard() {
   state.lessons = lessonsData.lessons || [];
 
   document.getElementById("adminStats").innerHTML = `
-    <div class="stat-card" style="border-right-color:var(--navy)"><div class="label">إجمالي الطلاب</div><div class="val">${stats.students}</div></div>
-    <div class="stat-card" style="border-right-color:var(--light-blue)"><div class="label">عدد الحصص</div><div class="val">${stats.lessons}</div></div>
-    <div class="stat-card" style="border-right-color:var(--success)"><div class="label">أكواد متاحة للبيع</div><div class="val" style="color:var(--success)">${stats.codes_available}</div></div>
-    <div class="stat-card" style="border-right-color:var(--orange)"><div class="label">أكواد مفعّلة</div><div class="val" style="color:var(--orange)">${stats.codes_used}</div></div>
-    <div class="stat-card" style="border-right-color:var(--light-blue-deep)"><div class="label">إجمالي المشاهدات</div><div class="val" style="color:var(--light-blue-deep)">${stats.total_views}</div></div>
+    <div class="stat-card dark"><div class="label">إجمالي الطلاب</div><div class="val">${stats.students}</div></div>
+    <div class="stat-card"><div class="label">عدد الحصص</div><div class="val">${stats.lessons}</div></div>
+    <div class="stat-card"><div class="label">أكواد متاحة للبيع</div><div class="val good">${stats.codes_available}</div></div>
+    <div class="stat-card"><div class="label">أكواد مفعّلة</div><div class="val orange">${stats.codes_used}</div></div>
+    <div class="stat-card"><div class="label">إجمالي المشاهدات</div><div class="val">${stats.total_views}</div></div>
   `;
 
   updateScopeValueOptions();
@@ -202,15 +202,14 @@ function copyGeneratedCodes() {
 }
 
 async function loadAdminCodes(status = "all", btn = null) {
-  if (btn) {
-    document.querySelectorAll("#codeFilterTabs .tab").forEach((t) => t.classList.remove("active"));
-    btn.classList.add("active");
-  }
+  // Reloads after generate/revoke pass no button, so match the tab to the status being shown.
+  const activeTab = btn || document.querySelector(`#codeFilterTabs .tab[data-status="${status}"]`);
+  document.querySelectorAll("#codeFilterTabs .tab").forEach((t) => t.classList.toggle("active", t === activeTab));
   const data = await api(`/api/admin/codes?status=${status}`);
   state.adminCodes = data.codes || [];
   const tbody = document.getElementById("adminCodesTbody");
   if (!state.adminCodes.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">لا توجد أكواد هنا</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--m);">لا توجد أكواد هنا</td></tr>`;
     return;
   }
 
@@ -233,7 +232,7 @@ async function loadAdminCodes(status = "all", btn = null) {
           : `<span class="badge badge-danger">ملغي</span>`;
 
       const studentInfo = c.student_name
-        ? `${escapeHtml(c.student_name)} <span style="color:var(--muted);font-size:0.8rem;">(${escapeHtml(c.student_phone)})</span>`
+        ? `${escapeHtml(c.student_name)} <span style="color:var(--m);font-size:0.8rem;">(${escapeHtml(c.student_phone)})</span>`
         : "—";
 
       const limits = `${c.max_views === 0 ? "مفتوح" : c.max_views + " مشاهدة"} / ${
@@ -242,7 +241,7 @@ async function loadAdminCodes(status = "all", btn = null) {
 
       const act =
         c.status !== "revoked"
-          ? `<button class="btn btn-outline-navy btn-sm" onclick="copyOne('${c.code}')">نسخ</button>
+          ? `<button class="btn btn-outline btn-sm" onclick="copyOne('${c.code}')">نسخ</button>
              <button class="btn btn-danger btn-sm" onclick="revokeCode(${c.id})">إلغاء</button>`
           : "—";
 
@@ -253,7 +252,7 @@ async function loadAdminCodes(status = "all", btn = null) {
         <td>${statusBadge}</td>
         <td>${studentInfo}</td>
         <td>${limits}</td>
-        <td style="color:var(--muted);">${escapeHtml(c.note || "")}</td>
+        <td style="color:var(--m);">${escapeHtml(c.note || "")}</td>
         <td style="white-space:nowrap;">${act}</td>
       </tr>`;
     })
@@ -282,7 +281,7 @@ function printAvailableCodes() {
   area.innerHTML = `
     <div style="text-align:center;margin-bottom:18px;">
       <img src="/static/logo-light.png" style="height:48px;" />
-      <h2 style="margin:6px 0 0;color:#071222;">أكواد تفعيل منصة THE SHAMISTRY</h2>
+      <h2 style="margin:6px 0 0;color:#1a1714;">أكواد تفعيل منصة THE SHAMISTRY</h2>
     </div>
     <div class="print-cards-grid">
       ${avail
@@ -290,13 +289,13 @@ function printAvailableCodes() {
           (c) => `
         <div class="code-card-print">
           <img src="/static/logo-light.png" style="height:30px;margin-bottom:6px;" />
-          <div style="font-size:0.84rem;color:#52637A;">مستر عبدالرحمن الشامي • ${escapeHtml(
+          <div style="font-size:0.84rem;color:#6b6058;">مستر عبدالرحمن الشامي • ${escapeHtml(
             c.lesson_title || GRADE_LABELS[c.scope_value] || "VIP All-Access"
           )}</div>
-          <div style="font-family:Consolas,monospace;font-size:1.35rem;font-weight:900;margin:10px 0;letter-spacing:0.12em;color:#071222;">${escapeHtml(
+          <div style="font-family:Consolas,monospace;font-size:1.35rem;font-weight:900;margin:10px 0;letter-spacing:0.12em;color:#1a1714;">${escapeHtml(
             c.code
           )}</div>
-          <div style="font-size:0.78rem;color:#FF6B00;font-weight:700;">${
+          <div style="font-size:0.78rem;color:#b84400;font-weight:700;">${
             c.max_views === 0 ? "مشاهدات مفتوحة" : c.max_views + " مشاهدات"
           } • ${c.validity_days === 0 ? "صالح دائماً" : "صالح " + c.validity_days + " يوم"} • 01275279992</div>
         </div>`
@@ -318,12 +317,12 @@ function renderAdminLessons() {
     <tr>
       <td>${l.id}</td>
       <td>${GRADE_LABELS[l.grade] || l.grade}</td>
-      <td><strong>${escapeHtml(l.title)}</strong><div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(l.chapter)}</div></td>
+      <td><strong>${escapeHtml(l.title)}</strong><div style="font-size:0.78rem;color:var(--m);">${escapeHtml(l.chapter)}</div></td>
       <td><span class="mono">${escapeHtml(l.youtube_id || "")}</span></td>
       <td>${l.is_free ? `<span class="badge badge-emerald">مجانية</span>` : `<span class="badge badge-orange-soft">بكود</span>`}</td>
       <td style="white-space:nowrap;">
-        <button class="btn btn-outline-navy btn-sm" onclick="editLesson(${l.id})">تعديل</button>
-        <a class="btn btn-navy btn-sm" href="https://youtu.be/${escapeHtml(l.youtube_id || "")}" target="_blank" rel="noopener">فيديو</a>
+        <button class="btn btn-outline btn-sm" onclick="editLesson(${l.id})">تعديل</button>
+        <a class="btn btn-dark btn-sm" href="https://youtu.be/${escapeHtml(l.youtube_id || "")}" target="_blank" rel="noopener">فيديو</a>
         <button class="btn btn-danger btn-sm" onclick="deleteLesson(${l.id})">حذف</button>
       </td>
     </tr>`
@@ -408,7 +407,7 @@ async function loadAdminStudents() {
   const data = await api("/api/admin/students");
   const tbody = document.getElementById("adminStudentsTbody");
   if (!data.students.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لسه مفيش طلاب سجلوا</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--m);">لسه مفيش طلاب سجلوا</td></tr>`;
     return;
   }
   tbody.innerHTML = data.students
@@ -416,7 +415,7 @@ async function loadAdminStudents() {
       (s) => `
     <tr>
       <td><strong>${escapeHtml(s.name)}</strong></td>
-      <td class="mono">${escapeHtml(s.phone)}</td>
+      <td><span class="mono">${escapeHtml(s.phone)}</span></td>
       <td>${GRADE_LABELS[s.grade] || s.grade}</td>
       <td>${s.codes_count}</td>
       <td>${s.total_views}</td>

@@ -9,7 +9,7 @@
   <meta name="keywords" content="منصة شامستري, شامستري, THE SHAMISTRY, Shamistry, مستر عبدالرحمن الشامي, كيمياء ثانوية عامة لغات, Organic Chemistry Sec 3, كيمياء اسكندرية" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://shamistry.vercel.app/" />
-  <meta name="theme-color" content="#071222" />
+  <meta name="theme-color" content="#e85d04" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="منصة شامستري | THE SHAMISTRY" />
   <meta property="og:url" content="https://shamistry.vercel.app/" />
@@ -35,27 +35,26 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <!-- Deep Navy Navbar with Official Transparent THE SHAMISTRY Logo -->
   <header class="navbar no-print">
     <div class="nav-inner">
       <div class="brand" onclick="navigate('home')">
-        <img src="/static/logo-dark.png" alt="THE SHAMISTRY — CHEMISTRY TUTOR" />
+        <img src="/static/logo-light.png" alt="THE SHAMISTRY" />
       </div>
 
       <div class="nav-actions">
-        <button class="btn btn-outline-light btn-sm" onclick="navigate('home')">الحصص</button>
+        <button class="btn btn-outline btn-sm nav-lessons" onclick="navigate('home')">الحصص</button>
         <button class="btn btn-orange btn-sm" onclick="openRedeemFocus()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
           تفعيل كود
         </button>
-        <button class="btn btn-outline-light btn-sm" id="navAuthBtn" onclick="openAuthModal('login')">تسجيل الدخول</button>
+        <button class="btn btn-dark btn-sm" id="navAuthBtn" onclick="openAuthModal('login')">تسجيل الدخول</button>
         <div class="hidden" id="navUserBox" style="display:flex;align-items:center;gap:8px;">
-          <span class="badge badge-lightblue" id="navUserName"></span>
-          <button class="btn btn-outline-light btn-sm" onclick="doLogout()">خروج</button>
+          <span class="badge badge-orange-soft" id="navUserName"></span>
+          <button class="btn btn-dark btn-sm" onclick="doLogout()">خروج</button>
         </div>
       </div>
     </div>
@@ -63,15 +62,11 @@
 
   <!-- VIEW 1: HOME / CATALOG -->
   <div id="viewHome" class="no-print">
-    <!-- Cinematic Deep Navy Hero with Official Chemistry Lab Cover -->
     <section class="hero-wrap">
-      <div class="hero-inner">
+      <div class="hero-inner wave-surface">
         <div>
-          <div class="hero-kicker">THE SHAMISTRY • CHEMISTRY IS NOT A MYSTERY</div>
-          <h1 class="hero-title display-font">
-            <span class="accent">سهلة الكيمستري</span><br />مع شامستري!
-          </h1>
-          <div class="brand-rule"></div>
+          <div class="hero-kicker"><bdi>Chemistry is not a mystery</bdi></div>
+          <h1 class="hero-title display-font">سهلة الكيمستري<br />مع شامستري!</h1>
           <p class="hero-sub">
             منصة <strong>مستر عبدالرحمن الشامي</strong> الرسمية لطلاب الثانوية العامة لغات (Sec 1 • Sec 2 • Sec 3).
             محاضرات 1080p مركّزة، أهم تريكات الامتحانات بالتوقيت، وكويزات تصحيح فوري بنظام <strong>أكواد التفعيل</strong>.
@@ -83,11 +78,11 @@
             <span>•</span>
             <span>مجموعات برايفت بإسكندرية</span>
             <span>•</span>
-            <span style="direction:ltr;color:var(--off-white);">012 75279992</span>
+            <bdi dir="ltr">012 75279992</bdi>
           </div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap;">
-            <button class="btn btn-orange" onclick="scrollToLessons()">تصفّح الحصص الآن</button>
-            <button class="btn btn-outline-light" id="heroRegisterBtn" onclick="openAuthModal('register')">إنشاء حساب طالب</button>
+          <div class="hero-cta">
+            <button class="btn btn-dark" onclick="scrollToLessons()">تصفّح الحصص الآن</button>
+            <button class="btn btn-ghost-white" id="heroRegisterBtn" onclick="openAuthModal('register')">إنشاء حساب طالب</button>
           </div>
         </div>
 
@@ -97,36 +92,41 @@
       </div>
     </section>
 
-    <!-- Floating Crisp White Activation Code Card -->
+    <!-- Activation Code Dock -->
     <div class="redeem-dock">
       <div class="redeem-card" id="redeemCard">
-        <div>
-          <h3>معاك كود تفعيل من السنتر أو الواتساب؟</h3>
-          <p id="myCodesSummary">سجّل دخولك واكتب الكود هنا عشان تفتح الحصة أو الباقة فوراً على حسابك.</p>
+        <div class="redeem-info">
+          <span class="icon-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          </span>
+          <div>
+            <h3>معاك كود تفعيل من السنتر أو الواتساب؟</h3>
+            <p id="myCodesSummary">سجّل دخولك واكتب الكود هنا عشان تفتح الحصة أو الباقة فوراً على حسابك.</p>
+          </div>
         </div>
         <div class="redeem-row">
-          <input id="redeemInput" class="code-input" placeholder="SHAM-XXXX-XXXX" />
+          <input id="redeemInput" class="code-input" placeholder="SHAM-XXXX-XXXX" aria-label="كود التفعيل" />
           <button class="btn btn-orange" onclick="doRedeemCode()">تفعيل الكود</button>
         </div>
       </div>
     </div>
 
-    <!-- Main Off-White Content Area (English Curriculum Tracks & Chapter Folders) -->
+    <!-- English Curriculum: Tracks & Chapter Folders -->
     <main class="app-shell">
-      <section class="curriculum-zone" id="lessonsSection" style="margin-top:36px;">
-        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap;">
+      <section class="curriculum-zone" id="lessonsSection">
+        <div class="curriculum-head">
           <div>
-            <div style="color:var(--orange);font-size:0.78rem;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">THE SHAMISTRY CURRICULUM</div>
-            <h2 style="margin:4px 0 0;font-size:1.65rem;color:var(--navy);font-weight:800;">Chemistry Tracks &amp; Chapter Folders</h2>
+            <div class="eyebrow">The Shamistry Curriculum</div>
+            <h2>Chemistry Tracks &amp; Chapter Folders</h2>
           </div>
-          <div style="color:var(--muted);font-size:0.86rem;font-weight:600;" id="lessonsCountLabel"></div>
+          <div id="lessonsCountLabel"></div>
         </div>
 
         <!-- 3 Separate Tracks: Sec 3 General Secondary, Sec 2 General Secondary, Sec 2 Baccalaureate -->
         <div class="track-grid" id="trackGrid">
           <button class="track-card active" data-track="sec3" onclick="selectTrack('sec3', this)">
             <div class="track-eyebrow">
-              <span>GENERAL SECONDARY</span>
+              <span>General Secondary</span>
               <span class="badge badge-orange">ACTIVE</span>
             </div>
             <div class="track-title">Sec 3 Chemistry</div>
@@ -135,8 +135,8 @@
 
           <button class="track-card" data-track="sec2_gen" onclick="selectTrack('sec2_gen', this)">
             <div class="track-eyebrow">
-              <span>GENERAL SECONDARY</span>
-              <span class="badge badge-lightblue">COMING SOON</span>
+              <span>General Secondary</span>
+              <span class="badge badge-neutral">COMING SOON</span>
             </div>
             <div class="track-title">Sec 2 — General Secondary</div>
             <div class="track-sub">Egyptian General Secondary Chemistry Track</div>
@@ -144,8 +144,8 @@
 
           <button class="track-card" data-track="sec2_bac" onclick="selectTrack('sec2_bac', this)">
             <div class="track-eyebrow">
-              <span>BACCALAUREATE SYSTEM</span>
-              <span class="badge badge-lightblue">COMING SOON</span>
+              <span>Baccalaureate System</span>
+              <span class="badge badge-neutral">COMING SOON</span>
             </div>
             <div class="track-title">Sec 2 — Baccalaureate</div>
             <div class="track-sub">Egyptian Baccalaureate Chemistry Track</div>
@@ -156,20 +156,20 @@
         <div id="curriculumContent"></div>
       </section>
 
-      <!-- Official Shamistry Page Showcase & Teacher Bio -->
+      <!-- Teacher Bio & Page Showcase -->
       <section class="about-band">
         <div class="about-top">
           <img class="about-avatar" src="/static/profile-ring.png" alt="مستر عبدالرحمن الشامي" />
           <div>
-            <div style="color:var(--orange);font-weight:800;font-size:0.84rem;margin-bottom:4px;">منهجية شامستري — CHEMISTRY TUTOR</div>
-            <h2 class="display-font" style="margin:0 0 8px;color:var(--navy);font-size:1.65rem;">أقوى منظومة كيمستري مع مستر عبدالرحمن الشامي</h2>
-            <p style="margin:0;color:var(--muted);font-size:0.92rem;line-height:1.75;">
+            <div class="eyebrow">منهجية شامستري</div>
+            <h2 class="display-font">أقوى منظومة كيمستري مع مستر عبدالرحمن الشامي</h2>
+            <p>
               متابعة يومية، حل تريكات امتحانات الثانوية العامة، نظام أونلاين + سناتر + مجموعات برايفت بإسكندرية — عشان الكيمستري تبقى فهم حقيقي مش حفظ.
             </p>
           </div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="about-actions">
             <a class="btn btn-orange" href="https://wa.me/201275279992" target="_blank" rel="noopener">تواصل واتساب • 01275279992</a>
-            <button class="btn btn-outline-navy btn-sm" onclick="openAuthModal('register')">إنشاء حساب طالب</button>
+            <button class="btn btn-outline" onclick="openAuthModal('register')">إنشاء حساب طالب</button>
           </div>
         </div>
 
@@ -184,8 +184,8 @@
 
   <!-- VIEW 2: WATCH LESSON ROOM -->
   <section id="viewWatch" class="app-shell hidden no-print">
-    <div style="margin-top:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-      <button class="btn btn-outline-navy btn-sm" onclick="navigate('home')">→ رجوع لكل الحصص</button>
+    <div class="watch-bar">
+      <button class="btn btn-outline btn-sm" onclick="navigate('home')">→ رجوع لكل الحصص</button>
       <div class="badges" id="watchBadges"></div>
     </div>
 
@@ -199,53 +199,51 @@
         <div class="panel" style="margin-top:18px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
             <div>
-              <div style="color:var(--orange);font-size:0.84rem;font-weight:800;" id="watchChapter"></div>
-              <h2 class="display-font" style="margin:4px 0 8px;font-size:1.45rem;color:var(--navy);" id="watchTitle"></h2>
+              <div class="eyebrow" id="watchChapter"></div>
+              <h2 class="display-font" style="margin:4px 0 8px;font-size:1.55rem;" id="watchTitle"></h2>
             </div>
-            <a id="watchPdfBtn" class="btn btn-navy btn-sm hidden" target="_blank" rel="noopener">تحميل مذكرة PDF</a>
+            <a id="watchPdfBtn" class="btn btn-dark btn-sm hidden" target="_blank" rel="noopener">تحميل مذكرة PDF</a>
           </div>
-          <p id="watchDesc" style="margin:0;color:var(--muted);line-height:1.75;"></p>
+          <p id="watchDesc" style="margin:0;color:var(--m);line-height:1.75;"></p>
         </div>
 
         <!-- Auto-Graded Quiz -->
         <div class="panel hidden" id="watchQuizPanel" style="margin-top:18px;">
-          <h3 class="display-font" style="margin:0 0 14px;color:var(--navy);font-size:1.25rem;">كويز سريع على الحصة (تصحيح تلقائي)</h3>
+          <h3 class="display-font" style="margin:0 0 14px;">كويز سريع على الحصة (تصحيح تلقائي)</h3>
           <div id="quizContainer"></div>
           <button class="btn btn-orange" id="quizSubmitBtn" onclick="submitQuiz()">تصحيح الإجابات</button>
-          <div id="quizScoreBox" class="hidden" style="margin-top:14px;padding:14px;border-radius:10px;background:var(--success-tint);border:1.5px solid var(--success);color:var(--success);font-weight:800;"></div>
+          <div id="quizScoreBox" class="quiz-score hidden"></div>
         </div>
       </div>
 
       <!-- Clickable Exam Highlights Sidebar -->
       <div class="panel">
-        <div style="color:var(--orange);font-size:0.78rem;font-weight:800;margin-bottom:2px;">EXAM HIGHLIGHTS</div>
-        <h3 style="margin:0 0 6px;font-size:1.05rem;color:var(--navy);">أهم لحظات وتريكات الحصة</h3>
-        <p style="margin:0 0 14px;color:var(--muted);font-size:0.83rem;">اضغط على أي توقيت عشان تنط مباشرة للجزئية دي في الفيديو.</p>
+        <h3 style="margin:0 0 4px;">أهم لحظات وتريكات الحصة</h3>
+        <p style="margin:0 0 14px;color:var(--m);font-size:0.9rem;line-height:1.6;">اضغط على أي توقيت عشان تنط مباشرة للجزئية دي في الفيديو.</p>
         <div id="watchHighlights"></div>
       </div>
     </div>
   </section>
 
-  <!-- Branded Deep Navy Footer -->
   <footer class="footer no-print">
     <div class="footer-inner">
-      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+      <div class="footer-brand">
         <img src="/static/logo-dark.png" alt="THE SHAMISTRY" />
         <div>
-          <div style="color:var(--off-white);font-weight:800;">سهلة الكيمستري مع شامستري — مستر عبدالرحمن الشامي</div>
-          <div style="font-size:0.84rem;color:var(--light-blue);">CHEMISTRY IS NOT A MYSTERY • أونلاين • سناتر • مجموعات برايفت بإسكندرية</div>
+          <div class="footer-title">سهلة الكيمستري مع شامستري — مستر عبدالرحمن الشامي</div>
+          <div class="footer-sub">أونلاين • سناتر • مجموعات برايفت بإسكندرية</div>
         </div>
       </div>
-      <div style="direction:ltr;font-weight:800;color:var(--orange);font-size:1.05rem;">012 75279992</div>
+      <div class="footer-phone">012 75279992</div>
     </div>
   </footer>
 
   <!-- Student Auth Modal -->
   <div class="modal-backdrop hidden no-print" id="authModal">
     <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <h3 style="margin:0;color:var(--navy);" id="authTitle">تسجيل الدخول</h3>
-        <button class="btn btn-outline-navy btn-sm" onclick="closeAuthModal()">إغلاق</button>
+      <div class="modal-head">
+        <h3 id="authTitle">تسجيل الدخول</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeAuthModal()">إغلاق</button>
       </div>
 
       <div class="tabs" id="authTabs" style="margin-bottom:16px;">
@@ -253,18 +251,18 @@
         <button class="tab" id="authTabRegister" onclick="setAuthMode('register')">حساب جديد</button>
       </div>
 
-      <div id="authNameWrap" class="field hidden" style="margin-bottom:10px;">
-        <label>اسم الطالب بالكامل</label>
+      <div id="authNameWrap" class="field hidden" style="margin-bottom:12px;">
+        <label for="authName">اسم الطالب بالكامل</label>
         <input id="authName" placeholder="مثلاً: محمد أحمد علي" />
       </div>
 
-      <div class="field" style="margin-bottom:10px;">
-        <label id="authPhoneLabel">رقم التليفون</label>
+      <div class="field" style="margin-bottom:12px;">
+        <label id="authPhoneLabel" for="authPhone">رقم التليفون</label>
         <input id="authPhone" style="direction:ltr;" placeholder="01012345678" />
       </div>
 
-      <div id="authGradeWrap" class="field hidden" style="margin-bottom:10px;">
-        <label>المسار / الصف الدراسي</label>
+      <div id="authGradeWrap" class="field hidden" style="margin-bottom:12px;">
+        <label for="authGrade">المسار / الصف الدراسي</label>
         <select id="authGrade">
           <option value="sec3">Sec 3 — General Secondary</option>
           <option value="sec2_gen">Sec 2 — General Secondary</option>
@@ -272,8 +270,8 @@
         </select>
       </div>
 
-      <div class="field" style="margin-bottom:16px;">
-        <label>كلمة السر</label>
+      <div class="field" style="margin-bottom:18px;">
+        <label for="authPassword">كلمة السر</label>
         <input id="authPassword" type="password" placeholder="••••••" />
       </div>
 
