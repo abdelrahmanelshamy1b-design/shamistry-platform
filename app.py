@@ -272,7 +272,16 @@ def init_db() -> None:
         FOREIGN KEY (user_id) REFERENCES users(id),
         FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS platform_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );
     """)
+
+    # Default platform mode: ALL lessons free until teacher switches to Activation Code mode
+    cur.execute("INSERT OR IGNORE INTO platform_settings (key, value) VALUES ('all_free', '1')")
+    cur.execute("INSERT OR IGNORE INTO platform_settings (key, value) VALUES ('free_until', '')")
 
     # Seed Admin account if missing
     admin = cur.execute("SELECT id FROM users WHERE role = 'admin'").fetchone()
@@ -646,6 +655,29 @@ def get_student_credit_summary(
     return {"remaining_credits": remaining, "unlocked_map": unlocked_map}
 
 
+def get_platform_access_mode(conn: sqlite3.Connection) -> dict[str, Any]:
+    rows = conn.execute("SELECT key, value FROM platform_settings WHERE key IN ('all_free', 'free_until')").fetchall()
+    kv = {r["key"]: r["value"] for r in rows}
+    all_free = kv.get("all_free", "1") == "1"
+    free_until = (kv.get("free_until") or "").strip()
+    scheduled_free = False
+    if free_until:
+        try:
+            iso_s = free_until if "T" in free_until else f"{free_until}T23:59:59+00:00"
+            dt = datetime.fromisoformat(iso_s.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            scheduled_free = datetime.now(timezone.utc) <= dt
+        except Exception:
+            scheduled_free = False
+    return {
+        "all_free": all_free,
+        "free_until": free_until,
+        "scheduled_free": scheduled_free,
+        "effective_all_free": all_free or scheduled_free,
+    }
+
+
 def check_lesson_access(
     conn: sqlite3.Connection,
     user: Optional[dict[str, Any]],
@@ -653,7 +685,7 @@ def check_lesson_access(
     request: Optional[Request] = None,
 ) -> dict[str, Any]:
     """Return access status without leaking YouTube ID if locked."""
-    if lesson["is_free"]:
+    if lesson["is_free"] or get_platform_access_mode(conn)["effective_all_free"]:
         return {"unlocked": True, "reason": "free", "remaining_views": None, "code_id": None}
     if not user:
         return {"unlocked": False, "reason": "login_required", "remaining_views": None, "code_id": None}
@@ -791,6 +823,15 @@ class ChangePasswordReq(BaseModel):
     new_password: str = Field(..., min_length=4, max_length=64)
 
 
+class PlatformSettingsReq(BaseModel):
+    all_free: bool
+    free_until: str = ""
+
+
+class BulkFreeReq(BaseModel):
+    is_free: bool
+
+
 # ---------------------------------------------------------------------------
 # Auth Routes
 # ---------------------------------------------------------------------------
@@ -913,6 +954,8 @@ def list_lessons(request: Request, grade: Optional[str] = None, user: Optional[d
         rows = conn.execute("SELECT * FROM lessons ORDER BY grade DESC, order_index ASC, id DESC").fetchall()
 
     credit_summary = get_student_credit_summary(conn, user, request)
+    access_mode = get_platform_access_mode(conn)
+    platform_all_free = access_mode["effective_all_free"]
     result = []
     for r in rows:
         access = check_lesson_access(conn, user, r, request)
@@ -924,7 +967,8 @@ def list_lessons(request: Request, grade: Optional[str] = None, user: Optional[d
             "title": r["title"],
             "description": r["description"],
             "duration": r["duration"],
-            "is_free": bool(r["is_free"]),
+            "is_free": bool(r["is_free"]) or platform_all_free,
+            "base_is_free": bool(r["is_free"]),
             "order_index": r["order_index"],
             "has_pdf": bool(r["pdf_url"]),
             "quiz_count": len(quiz_list),
@@ -940,7 +984,11 @@ def list_lessons(request: Request, grade: Optional[str] = None, user: Optional[d
             item["quiz"] = quiz_list
         result.append(item)
     conn.close()
-    return {"lessons": result, "remaining_credits": credit_summary["remaining_credits"]}
+    return {
+        "lessons": result,
+        "remaining_credits": credit_summary["remaining_credits"],
+        "platform_all_free": platform_all_free,
+    }
 
 
 @app.post("/api/lessons/{lesson_id}/unlock")
@@ -1322,6 +1370,57 @@ def admin_update_lesson(lesson_id: int, req: LessonCreateReq, _: dict[str, Any] 
     conn.commit()
     conn.close()
     return {"ok": True}
+
+
+@app.get("/api/admin/settings")
+def admin_get_settings(_: dict[str, Any] = Depends(require_admin)):
+    conn = get_db()
+    mode = get_platform_access_mode(conn)
+    conn.close()
+    return mode
+
+
+@app.post("/api/admin/settings")
+def admin_update_settings(req: PlatformSettingsReq, _: dict[str, Any] = Depends(require_admin)):
+    conn = get_db()
+    conn.execute(
+        "INSERT OR REPLACE INTO platform_settings (key, value) VALUES ('all_free', ?)",
+        ("1" if req.all_free else "0",),
+    )
+    conn.execute(
+        "INSERT OR REPLACE INTO platform_settings (key, value) VALUES ('free_until', ?)",
+        (req.free_until.strip(),),
+    )
+    conn.commit()
+    mode = get_platform_access_mode(conn)
+    conn.close()
+    return {"ok": True, **mode}
+
+
+@app.post("/api/admin/lessons/{lesson_id}/toggle-free")
+def admin_toggle_lesson_free(lesson_id: int, _: dict[str, Any] = Depends(require_admin)):
+    conn = get_db()
+    row = conn.execute("SELECT is_free FROM lessons WHERE id = ?", (lesson_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="الحصة غير موجودة")
+    new_val = 0 if row["is_free"] else 1
+    conn.execute("UPDATE lessons SET is_free = ? WHERE id = ?", (new_val, lesson_id))
+    conn.commit()
+    conn.close()
+    return {"ok": True, "is_free": bool(new_val)}
+
+
+@app.post("/api/admin/lessons/bulk-free")
+def admin_bulk_free(req: BulkFreeReq, _: dict[str, Any] = Depends(require_admin)):
+    conn = get_db()
+    if req.is_free:
+        conn.execute("UPDATE lessons SET is_free = 1")
+    else:
+        conn.execute("UPDATE lessons SET is_free = CASE WHEN order_index = 0 THEN 1 ELSE 0 END")
+    conn.commit()
+    conn.close()
+    return {"ok": True, "is_free": req.is_free}
 
 
 @app.delete("/api/admin/lessons/{lesson_id}")
