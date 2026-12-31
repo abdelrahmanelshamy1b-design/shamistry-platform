@@ -3,6 +3,7 @@
 const state = {
   user: null,
   activeCodes: [],
+  remainingCredits: 0,
   lessons: [],
   selectedTrack: "sec3",
   selectedChapter: null, // null = show 5 chapter folders for Sec 3; "Chapter 5" = open folder
@@ -91,6 +92,7 @@ async function refreshMe() {
   const data = await api("/api/auth/me");
   state.user = data.user;
   state.activeCodes = data.active_codes || [];
+  state.remainingCredits = Number(data.remaining_credits || 0);
 
   const navAuthBtn = document.getElementById("navAuthBtn");
   const navUserBox = document.getElementById("navUserBox");
@@ -105,6 +107,8 @@ async function refreshMe() {
 
     if (state.user.role === "admin") {
       summary.textContent = "كل الحصص مفتوحة لك للمعاينة.";
+    } else if (state.remainingCredits > 0) {
+      summary.innerHTML = `عندك رصيد <strong style="color:var(--good)">${state.remainingCredits} ${state.remainingCredits === 1 ? "حصة" : "حصص"}</strong> متاحين على حسابك — اضغط على أي حصة تحت لفتحها فوراً!`;
     } else {
       summary.innerHTML =
         state.activeCodes.length > 0
@@ -241,6 +245,9 @@ function backToChapters() {
 async function loadLessons() {
   const data = await api("/api/lessons");
   state.lessons = data.lessons || [];
+  if (data.remaining_credits !== undefined) {
+    state.remainingCredits = Number(data.remaining_credits || 0);
+  }
   renderCurriculum();
 }
 
@@ -351,16 +358,21 @@ function lectureNumber(l) {
 
 function renderLessonCard(l) {
   const isOpen = l.unlocked || l.is_free;
+  const hasCredit = !isOpen && state.remainingCredits > 0;
   const statusBadge = l.is_free
     ? `<span class="badge badge-emerald">FREE PREVIEW</span>`
     : l.unlocked
     ? `<span class="badge badge-emerald">UNLOCKED${
         l.remaining_views !== null ? ` • ${l.remaining_views} views left` : ""
       }</span>`
+    : hasCredit
+    ? `<span class="badge badge-orange-soft">1 CREDIT AVAILABLE</span>`
     : `<span class="badge badge-orange">CODE REQUIRED</span>`;
 
   const actionBtn = isOpen
     ? `<button class="btn btn-dark" onclick="openLesson(${l.id})">Watch Lecture Now →</button>`
+    : hasCredit
+    ? `<button class="btn btn-orange" onclick="unlockWithCredit(${l.id})">Unlock Lecture (Use 1 of ${state.remainingCredits} ${state.remainingCredits === 1 ? "Credit" : "Credits"}) →</button>`
     : `<button class="btn btn-orange" onclick="promptUnlock()">Redeem Activation Code</button>`;
 
   return `
@@ -387,6 +399,18 @@ function renderLessonCard(l) {
       ${actionBtn}
     </div>
   </article>`;
+}
+
+async function unlockWithCredit(lessonId) {
+  try {
+    const res = await api(`/api/lessons/${lessonId}/unlock`, { method: "POST" });
+    showToast(res.message || "تم فتح الحصة من رصيدك", "ok");
+    await refreshMe();
+    await loadLessons();
+    await openLesson(lessonId);
+  } catch (e) {
+    showToast(e.message, "err");
+  }
 }
 
 function promptUnlock() {

@@ -72,36 +72,51 @@
       <!-- Tab 1: Activation Codes -->
       <div id="adminTabCodes">
         <div class="panel" style="margin-bottom:20px;">
-          <h3 style="margin:0 0 14px;">توليد أكواد تفعيل جديدة بالجملة</h3>
+          <h3 style="margin:0 0 10px;">توليد أكواد تفعيل جديدة بالجملة</h3>
+          <p style="margin:0 0 14px;color:var(--m);font-size:0.9rem;">اختار نوع الباقة بضغطة واحدة (حصة واحدة، 4 حصص، 8 حصص، شابتر، أو شهري كامل) وحدد العدد المطلوب:</p>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyCodePreset('1L')">كود حصة واحدة (1)</button>
+            <button type="button" class="btn btn-orange btn-sm" onclick="applyCodePreset('4L')">باقة 4 حصص (4)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyCodePreset('8L')">باقة 8 حصص (8)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyCodePreset('CH5')">شابتر كامل (Chapter 5)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyCodePreset('VIP')">كل المنصة شهري (VIP)</button>
+          </div>
+
           <div class="form-grid">
             <div class="field">
               <label>نوع الكود (يفتح إيه؟)</label>
               <select id="genScopeType" onchange="updateScopeValueOptions()">
-                <option value="all" selected>كل المنصة (Monthly VIP All-Access)</option>
+                <option value="credits" selected>رصيد حصص (حصة / 4 حصص / 8 حصص)</option>
+                <option value="lesson">حصة محددة بالاسم (Specific Lecture)</option>
                 <option value="chapter">شابتر كامل (Full Chapter — e.g. Chapter 5)</option>
                 <option value="grade">مسار / صف كامل (Full Track)</option>
-                <option value="lesson">حصة معينة (Single Lesson)</option>
+                <option value="all">كل المنصة (Monthly VIP All-Access)</option>
               </select>
             </div>
-            <div class="field hidden" id="genScopeValWrap">
-              <label id="genScopeValLabel">اختر النطاق</label>
+            <div class="field" id="genScopeValWrap">
+              <label id="genScopeValLabel">عدد الحصص في الكود</label>
               <select id="genScopeValue"></select>
             </div>
             <div class="field">
-              <label>عدد الأكواد</label>
-              <input id="genCount" type="number" min="1" max="200" value="20" />
+              <label>عدد الأكواد المطلوبة</label>
+              <input id="genCount" type="number" min="1" max="200" value="50" />
             </div>
             <div class="field">
-              <label>أقصى عدد مشاهدات (0 = مفتوح)</label>
+              <label>البادئة (Prefix)</label>
+              <input id="genPrefix" style="direction:ltr;text-transform:uppercase;" maxlength="6" value="SH4L" />
+            </div>
+            <div class="field">
+              <label>أقصى عدد مشاهدات لكل حصة (0 = مفتوح)</label>
               <input id="genMaxViews" type="number" min="0" max="999" value="0" />
             </div>
             <div class="field">
               <label>الصلاحية بالأيام بعد التفعيل (0 = دائم)</label>
-              <input id="genValidDays" type="number" min="0" max="365" value="30" />
+              <input id="genValidDays" type="number" min="0" max="365" value="60" />
             </div>
             <div class="field">
-              <label>ملاحظة (مثلاً: باقة شهر يناير)</label>
-              <input id="genNote" placeholder="اختياري..." />
+              <label>ملاحظة (مثلاً: باقة 4 حصص يناير)</label>
+              <input id="genNote" placeholder="باقة 4 حصص" />
             </div>
           </div>
           <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">

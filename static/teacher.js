@@ -143,13 +143,73 @@ function switchAdminTab(tab, btn) {
 // Activation Codes Management
 // ---------------------------------------------------------------------------
 
-function updateScopeValueOptions() {
+function applyCodePreset(preset) {
+  const typeEl = document.getElementById("genScopeType");
+  const prefixEl = document.getElementById("genPrefix");
+  const daysEl = document.getElementById("genValidDays");
+  const viewsEl = document.getElementById("genMaxViews");
+  const noteEl = document.getElementById("genNote");
+
+  if (preset === "1L") {
+    typeEl.value = "credits";
+    updateScopeValueOptions("1");
+    prefixEl.value = "SH1L";
+    daysEl.value = "30";
+    viewsEl.value = "0";
+    noteEl.value = "كود حصة واحدة";
+  } else if (preset === "4L") {
+    typeEl.value = "credits";
+    updateScopeValueOptions("4");
+    prefixEl.value = "SH4L";
+    daysEl.value = "60";
+    viewsEl.value = "0";
+    noteEl.value = "باقة 4 حصص";
+  } else if (preset === "8L") {
+    typeEl.value = "credits";
+    updateScopeValueOptions("8");
+    prefixEl.value = "SH8L";
+    daysEl.value = "90";
+    viewsEl.value = "0";
+    noteEl.value = "باقة 8 حصص";
+  } else if (preset === "CH5") {
+    typeEl.value = "chapter";
+    updateScopeValueOptions("sec3:Chapter 5");
+    prefixEl.value = "SHC5";
+    daysEl.value = "60";
+    viewsEl.value = "0";
+    noteEl.value = "Chapter 5 Full Access";
+  } else if (preset === "VIP") {
+    typeEl.value = "all";
+    updateScopeValueOptions("all");
+    prefixEl.value = "SHAM";
+    daysEl.value = "30";
+    viewsEl.value = "0";
+    noteEl.value = "باقة شهر VIP (كل المنصة)";
+  }
+  showToast("تم ضبط الإعدادات — اضغط توليد الأكواد الآن");
+}
+
+function updateScopeValueOptions(defaultVal = null) {
   const type = document.getElementById("genScopeType").value;
   const wrap = document.getElementById("genScopeValWrap");
   const sel = document.getElementById("genScopeValue");
   const lbl = document.getElementById("genScopeValLabel");
+  const prefixEl = document.getElementById("genPrefix");
 
-  if (type === "all") {
+  if (type === "credits") {
+    wrap.classList.remove("hidden");
+    lbl.textContent = "عدد الحصص التي يفتحها الكود";
+    const chosen = defaultVal || "4";
+    sel.innerHTML = `
+      <option value="1" ${chosen === "1" ? "selected" : ""}>كود حصة واحدة (1 Lecture)</option>
+      <option value="4" ${chosen === "4" ? "selected" : ""}>باقة 4 حصص (4 Lectures)</option>
+      <option value="8" ${chosen === "8" ? "selected" : ""}>باقة 8 حصص (8 Lectures)</option>
+      <option value="12" ${chosen === "12" ? "selected" : ""}>باقة 12 حصة (12 Lectures)</option>
+      <option value="16" ${chosen === "16" ? "selected" : ""}>باقة 16 حصة (16 Lectures)</option>`;
+    if (!defaultVal && prefixEl) {
+      prefixEl.value = chosen === "1" ? "SH1L" : chosen === "8" ? "SH8L" : "SH4L";
+    }
+  } else if (type === "all") {
     wrap.classList.add("hidden");
     sel.innerHTML = `<option value="all">all</option>`;
   } else if (type === "chapter") {
@@ -180,12 +240,13 @@ async function generateCodes() {
   const count = Number(document.getElementById("genCount").value) || 10;
   const max_views = Number(document.getElementById("genMaxViews").value) || 0;
   const validity_days = Number(document.getElementById("genValidDays").value) || 0;
+  const prefix = (document.getElementById("genPrefix")?.value || "SHAM").trim().toUpperCase() || "SHAM";
   const note = document.getElementById("genNote").value.trim();
 
   try {
     const res = await api("/api/admin/codes/generate", {
       method: "POST",
-      body: JSON.stringify({ scope_type, scope_value, count, max_views, validity_days, note }),
+      body: JSON.stringify({ scope_type, scope_value, count, max_views, validity_days, prefix, note }),
     });
     document.getElementById("generatedCodesText").value = res.codes.join("\n");
     document.getElementById("generatedCodesBox").classList.remove("hidden");
@@ -216,7 +277,9 @@ async function loadAdminCodes(status = "all", btn = null) {
   tbody.innerHTML = state.adminCodes
     .map((c) => {
       const scopeLabel =
-        c.scope_type === "all"
+        c.scope_type === "credits"
+          ? (Number(c.scope_value) === 1 ? "كود حصة واحدة (1)" : `باقة ${c.scope_value} حصص`)
+          : c.scope_type === "all"
           ? "VIP All-Access"
           : c.scope_type === "chapter"
           ? c.scope_value.replace("sec3:", "Sec 3 • ")
@@ -290,7 +353,9 @@ function printAvailableCodes() {
         <div class="code-card-print">
           <img src="/static/logo-light.png" style="height:30px;margin-bottom:6px;" />
           <div style="font-size:0.84rem;color:#6b6058;">مستر عبدالرحمن الشامي • ${escapeHtml(
-            c.lesson_title || GRADE_LABELS[c.scope_value] || "VIP All-Access"
+            c.scope_type === "credits"
+              ? (Number(c.scope_value) === 1 ? "كود حصة واحدة" : `باقة ${c.scope_value} حصص`)
+              : (c.lesson_title || GRADE_LABELS[c.scope_value] || "VIP All-Access")
           )}</div>
           <div style="font-family:Consolas,monospace;font-size:1.35rem;font-weight:900;margin:10px 0;letter-spacing:0.12em;color:#1a1714;">${escapeHtml(
             c.code
