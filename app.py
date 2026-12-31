@@ -249,6 +249,19 @@ def init_db() -> None:
         FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS student_lesson_unlocks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        lesson_id INTEGER NOT NULL,
+        code_id INTEGER,
+        unlocked_at TEXT NOT NULL,
+        expires_at TEXT,
+        max_views INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(user_id, lesson_id),
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS quiz_attempts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
@@ -453,6 +466,27 @@ def init_db() -> None:
             (mcode, f"Monthly Full-Access Pass (30 Days — Unlimited Views) #{idx:02d}", utc_now_iso()),
         )
 
+    # Always ensure the 50 Four-Lecture Pack Codes (4 Lectures, 60 Days, Unlimited Replays per unlocked lecture) exist
+    four_lecture_codes = [
+        "SH4L-23S2-U23Y", "SH4L-2A6R-EEKT", "SH4L-3RKK-T8TY", "SH4L-4A3B-7H4X", "SH4L-6HXJ-JGKA",
+        "SH4L-6WQV-MQXZ", "SH4L-7HJU-HW5F", "SH4L-7LZ4-AK2S", "SH4L-87VN-732R", "SH4L-8B8W-MMX5",
+        "SH4L-8R22-JJVM", "SH4L-93BP-U9V2", "SH4L-A6TF-5CKA", "SH4L-AV8B-W744", "SH4L-B2MC-R9F3",
+        "SH4L-C7L9-VY7N", "SH4L-CFVL-Q2M8", "SH4L-CYNU-N6AE", "SH4L-DHKX-EXTF", "SH4L-E47F-4Z5H",
+        "SH4L-E7EW-HCXA", "SH4L-F682-9YQ7", "SH4L-FNE7-FJRB", "SH4L-FYKP-RF3L", "SH4L-J4FY-EZZ3",
+        "SH4L-J669-DDSN", "SH4L-JUSV-VKJ8", "SH4L-KTFG-KLJ6", "SH4L-KXRQ-JUG7", "SH4L-L64Y-J37G",
+        "SH4L-LZQY-CRXB", "SH4L-MUZL-KDLW", "SH4L-P2JT-FNMY", "SH4L-P3ZT-78UY", "SH4L-P45V-Z56Z",
+        "SH4L-PAFZ-3V57", "SH4L-PW8C-7DUA", "SH4L-PZRF-THML", "SH4L-QMEW-PK9N", "SH4L-QTQ8-YTVQ",
+        "SH4L-RM7X-MKQX", "SH4L-SNPJ-CEJC", "SH4L-SVDC-V7HL", "SH4L-UV5H-2LG6", "SH4L-W6TG-XACK",
+        "SH4L-WMPG-EFHZ", "SH4L-XLHX-FBWF", "SH4L-XVZ3-J7T8", "SH4L-Y9NW-YXBS", "SH4L-YGH4-6RVB",
+    ]
+    for idx, fcode in enumerate(four_lecture_codes, 1):
+        cur.execute(
+            """INSERT OR IGNORE INTO activation_codes
+            (code, scope_type, scope_value, max_views, validity_days, note, created_at)
+            VALUES (?, 'credits', '4', 0, 60, ?, ?)""",
+            (fcode, f"باقة 4 حصص — 4-Lecture Pack #{idx:02d}", utc_now_iso()),
+        )
+
     conn.commit()
     conn.close()
 
@@ -534,6 +568,84 @@ def _pass_matches_lesson(scope_type: str, scope_value: str, lesson: sqlite3.Row)
     return False
 
 
+def get_student_credit_summary(
+    conn: sqlite3.Connection,
+    user: Optional[dict[str, Any]],
+    request: Optional[Request] = None,
+) -> dict[str, Any]:
+    """Compute remaining lecture credits and credit-unlocked lessons across DB + signed cookie."""
+    if not user or user["role"] != "student":
+        return {"remaining_credits": 0, "unlocked_map": {}}
+
+    now_iso = utc_now_iso()
+    unlocked_map: dict[int, dict[str, Any]] = {}
+    remaining = 0
+    seen_codes: set[str] = set()
+
+    # 1. Check DB credit codes & unlocks
+    db_credit_codes = conn.execute(
+        """SELECT * FROM activation_codes
+        WHERE redeemed_by_user_id = ?
+          AND scope_type = 'credits'
+          AND is_revoked = 0
+          AND (expires_at IS NULL OR expires_at > ?)
+        ORDER BY redeemed_at ASC""",
+        (user["id"], now_iso),
+    ).fetchall()
+
+    db_unlocks = conn.execute(
+        """SELECT u.lesson_id, u.code_id, u.expires_at, u.max_views, c.is_revoked
+        FROM student_lesson_unlocks u
+        LEFT JOIN activation_codes c ON c.id = u.code_id
+        WHERE u.user_id = ? AND (u.expires_at IS NULL OR u.expires_at > ?)""",
+        (user["id"], now_iso),
+    ).fetchall()
+
+    used_per_code_id: dict[int, int] = {}
+    for urow in db_unlocks:
+        if urow["is_revoked"]:
+            continue
+        lid = int(urow["lesson_id"])
+        unlocked_map[lid] = {
+            "code_id": urow["code_id"],
+            "max_views": int(urow["max_views"] or 0),
+            "expires_at": urow["expires_at"],
+        }
+        if urow["code_id"] is not None:
+            cid = int(urow["code_id"])
+            used_per_code_id[cid] = used_per_code_id.get(cid, 0) + 1
+
+    for c in db_credit_codes:
+        seen_codes.add(c["code"].upper())
+        total = max(0, int(c["scope_value"] or 0))
+        used = used_per_code_id.get(int(c["id"]), 0)
+        remaining += max(0, total - used)
+
+    # 2. Merge cold-start-resilient signed cookie credit passes
+    if request is not None:
+        for sp in get_signed_access_passes(request, user["phone"]):
+            if sp.get("scope_type") != "credits":
+                continue
+            code_u = str(sp.get("code", "")).upper()
+            db_code = conn.execute("SELECT id, is_revoked FROM activation_codes WHERE UPPER(code) = ?", (code_u,)).fetchone()
+            if db_code and db_code["is_revoked"]:
+                continue
+            cookie_unlocked = [int(x) for x in sp.get("unlocked_lessons", []) if str(x).isdigit()]
+            for lid in cookie_unlocked:
+                if lid not in unlocked_map:
+                    unlocked_map[lid] = {
+                        "code_id": db_code["id"] if db_code else None,
+                        "max_views": int(sp.get("max_views", 0)),
+                        "expires_at": sp.get("expires_at"),
+                    }
+            if code_u not in seen_codes:
+                total = max(0, int(sp.get("scope_value", 0) or 0))
+                remaining += max(0, total - len(cookie_unlocked))
+                seen_codes.add(code_u)
+
+    return {"remaining_credits": remaining, "unlocked_map": unlocked_map}
+
+
 def check_lesson_access(
     conn: sqlite3.Connection,
     user: Optional[dict[str, Any]],
@@ -578,6 +690,16 @@ def check_lesson_access(
         if used_views < mv:
             return {"unlocked": True, "reason": "code", "remaining_views": mv - used_views, "code_id": c["id"], "expires_at": c["expires_at"]}
 
+    # Check if this lesson was unlocked via a 1/4/8-lecture credit pack (DB or signed cookie)
+    credit_summary = get_student_credit_summary(conn, user, request)
+    c_unlock = credit_summary["unlocked_map"].get(int(lesson["id"]))
+    if c_unlock:
+        mv = int(c_unlock.get("max_views", 0))
+        if mv == 0:
+            return {"unlocked": True, "reason": "credit_unlock", "remaining_views": None, "code_id": c_unlock.get("code_id"), "expires_at": c_unlock.get("expires_at")}
+        if used_views < mv:
+            return {"unlocked": True, "reason": "credit_unlock", "remaining_views": mv - used_views, "code_id": c_unlock.get("code_id"), "expires_at": c_unlock.get("expires_at")}
+
     # Also honor cryptographically signed 30-day pass cookie so serverless cold starts never lock out paid students
     if request is not None:
         signed_passes = get_signed_access_passes(request, user["phone"])
@@ -595,7 +717,7 @@ def check_lesson_access(
             if used_views < mv:
                 return {"unlocked": True, "reason": "code", "remaining_views": mv - used_views, "code_id": cid, "expires_at": sp.get("expires_at")}
 
-    if codes:
+    if codes or c_unlock:
         return {"unlocked": False, "reason": "views_exhausted", "remaining_views": 0, "code_id": None}
     return {"unlocked": False, "reason": "code_required", "remaining_views": None, "code_id": None}
 
@@ -651,11 +773,11 @@ class LessonCreateReq(BaseModel):
 
 
 class CodeGenerateReq(BaseModel):
-    scope_type: str = Field(..., pattern="^(lesson|chapter|grade|all)$")
+    scope_type: str = Field(..., pattern="^(credits|lesson|chapter|grade|all)$")
     scope_value: str
     count: int = Field(10, ge=1, le=200)
-    max_views: int = Field(5, ge=0, le=999)
-    validity_days: int = Field(30, ge=0, le=365)
+    max_views: int = Field(0, ge=0, le=999)
+    validity_days: int = Field(60, ge=0, le=365)
     prefix: str = Field("SHAM", min_length=2, max_length=8)
     note: str = ""
 
@@ -751,7 +873,7 @@ def logout(response: Response):
 @app.get("/api/auth/me")
 def me(request: Request, user: Optional[dict[str, Any]] = Depends(get_current_user)):
     if not user:
-        return {"user": None, "active_codes": []}
+        return {"user": None, "active_codes": [], "remaining_credits": 0}
     conn = get_db()
     codes = conn.execute(
         """SELECT code, scope_type, scope_value, max_views, redeemed_at, expires_at, note
@@ -760,6 +882,7 @@ def me(request: Request, user: Optional[dict[str, Any]] = Depends(get_current_us
         ORDER BY redeemed_at DESC""",
         (user["id"],),
     ).fetchall()
+    credit_summary = get_student_credit_summary(conn, user, request)
     conn.close()
     merged = [dict(c) for c in codes]
     seen_codes = {c["code"].upper() for c in merged}
@@ -767,7 +890,11 @@ def me(request: Request, user: Optional[dict[str, Any]] = Depends(get_current_us
         if str(sp.get("code", "")).upper() not in seen_codes:
             merged.append(sp)
             seen_codes.add(str(sp.get("code", "")).upper())
-    return {"user": user, "active_codes": merged}
+    return {
+        "user": user,
+        "active_codes": merged,
+        "remaining_credits": credit_summary["remaining_credits"],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -785,6 +912,7 @@ def list_lessons(request: Request, grade: Optional[str] = None, user: Optional[d
     else:
         rows = conn.execute("SELECT * FROM lessons ORDER BY grade DESC, order_index ASC, id DESC").fetchall()
 
+    credit_summary = get_student_credit_summary(conn, user, request)
     result = []
     for r in rows:
         access = check_lesson_access(conn, user, r, request)
@@ -812,7 +940,119 @@ def list_lessons(request: Request, grade: Optional[str] = None, user: Optional[d
             item["quiz"] = quiz_list
         result.append(item)
     conn.close()
-    return {"lessons": result}
+    return {"lessons": result, "remaining_credits": credit_summary["remaining_credits"]}
+
+
+@app.post("/api/lessons/{lesson_id}/unlock")
+def unlock_lesson_with_credit(
+    lesson_id: int,
+    request: Request,
+    response: Response,
+    user: dict[str, Any] = Depends(require_user),
+):
+    conn = get_db()
+    lesson = conn.execute("SELECT * FROM lessons WHERE id = ?", (lesson_id,)).fetchone()
+    if not lesson:
+        conn.close()
+        raise HTTPException(status_code=404, detail="الحصة غير موجودة")
+
+    access = check_lesson_access(conn, user, lesson, request)
+    if access["unlocked"]:
+        rem = get_student_credit_summary(conn, user, request)["remaining_credits"]
+        conn.close()
+        return {"ok": True, "already_unlocked": True, "remaining_credits": rem, "message": "الحصة مفتوحة لك بالفعل"}
+
+    now_iso = utc_now_iso()
+    # Find an active credit code in DB with available slot
+    chosen_code_id: Optional[int] = None
+    chosen_code_str: Optional[str] = None
+    chosen_exp: Optional[str] = None
+    chosen_mv = 0
+
+    db_codes = conn.execute(
+        """SELECT * FROM activation_codes
+        WHERE redeemed_by_user_id = ? AND scope_type = 'credits' AND is_revoked = 0
+          AND (expires_at IS NULL OR expires_at > ?)
+        ORDER BY redeemed_at ASC""",
+        (user["id"], now_iso),
+    ).fetchall()
+
+    for c in db_codes:
+        used_cnt = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM student_lesson_unlocks WHERE user_id = ? AND code_id = ?",
+            (user["id"], c["id"]),
+        ).fetchone()["cnt"]
+        if used_cnt < int(c["scope_value"] or 0):
+            chosen_code_id = int(c["id"])
+            chosen_code_str = c["code"]
+            chosen_exp = c["expires_at"]
+            chosen_mv = int(c["max_views"] or 0)
+            break
+
+    # Fallback to signed cookie credit pass (e.g. after Vercel cold start)
+    existing_passes = get_signed_access_passes(request, user["phone"])
+    cookie_updated = False
+    if chosen_code_str is None:
+        for sp in existing_passes:
+            if sp.get("scope_type") != "credits":
+                continue
+            code_u = str(sp.get("code", "")).upper()
+            db_c = conn.execute("SELECT id, is_revoked FROM activation_codes WHERE UPPER(code) = ?", (code_u,)).fetchone()
+            if db_c and db_c["is_revoked"]:
+                continue
+            used_list = [int(x) for x in sp.get("unlocked_lessons", []) if str(x).isdigit()]
+            total = int(sp.get("scope_value", 0) or 0)
+            if len(used_list) < total:
+                chosen_code_id = db_c["id"] if db_c else None
+                chosen_code_str = sp.get("code")
+                chosen_exp = sp.get("expires_at")
+                chosen_mv = int(sp.get("max_views", 0))
+                if lesson_id not in used_list:
+                    used_list.append(lesson_id)
+                sp["unlocked_lessons"] = used_list
+                cookie_updated = True
+                break
+
+    if chosen_code_str is None:
+        conn.close()
+        raise HTTPException(status_code=403, detail="رصيد الحصص خلص — فعّل كود جديد عشان تفتح الحصة")
+
+    # Record unlock in DB
+    conn.execute(
+        """INSERT OR IGNORE INTO student_lesson_unlocks (user_id, lesson_id, code_id, unlocked_at, expires_at, max_views)
+        VALUES (?, ?, ?, ?, ?, ?)""",
+        (user["id"], lesson_id, chosen_code_id, now_iso, chosen_exp, chosen_mv),
+    )
+    conn.commit()
+
+    # Also update matching pass in signed cookie so unlock survives cold starts
+    if not cookie_updated:
+        for sp in existing_passes:
+            if str(sp.get("code", "")).upper() == chosen_code_str.upper():
+                used_list = [int(x) for x in sp.get("unlocked_lessons", []) if str(x).isdigit()]
+                if lesson_id not in used_list:
+                    used_list.append(lesson_id)
+                sp["unlocked_lessons"] = used_list
+                cookie_updated = True
+                break
+
+    if cookie_updated:
+        response.set_cookie(
+            ACCESS_COOKIE_NAME,
+            create_access_cookie_value(user["phone"], existing_passes),
+            httponly=True,
+            samesite="lax",
+            max_age=60 * 86400,
+        )
+
+    rem = max(0, get_student_credit_summary(conn, user, request)["remaining_credits"] - (0 if chosen_code_id is not None else 1))
+    conn.close()
+    return {
+        "ok": True,
+        "already_unlocked": False,
+        "remaining_credits": rem,
+        "message": f"تم فتح الحصة من رصيدك بنجاح! متبقي في رصيدك: {rem} {'حصة' if rem == 1 else 'حصص'}",
+    }
 
 
 @app.get("/api/lessons/{lesson_id}/watch")
@@ -903,9 +1143,9 @@ def redeem_code(req: RedeemReq, request: Request, response: Response, user: dict
     )
     conn.commit()
 
-    # Persist pass inside HMAC-signed HttpOnly cookie so 30-day access survives serverless cold starts
+    # Persist pass inside HMAC-signed HttpOnly cookie so access survives serverless cold starts
     existing_passes = get_signed_access_passes(request, user["phone"])
-    new_pass = {
+    new_pass: dict[str, Any] = {
         "code": row["code"],
         "scope_type": row["scope_type"],
         "scope_value": row["scope_value"],
@@ -914,6 +1154,8 @@ def redeem_code(req: RedeemReq, request: Request, response: Response, user: dict
         "expires_at": expires_at,
         "note": row["note"],
     }
+    if row["scope_type"] == "credits":
+        new_pass["unlocked_lessons"] = []
     updated_passes = [p for p in existing_passes if str(p.get("code", "")).upper() != row["code"].upper()] + [new_pass]
     cookie_max_age = max(row["validity_days"], 30) * 86400 if row["validity_days"] > 0 else 365 * 86400
     response.set_cookie(
@@ -925,6 +1167,20 @@ def redeem_code(req: RedeemReq, request: Request, response: Response, user: dict
     )
 
     scope_desc = "Full Platform VIP All-Access (30 Days — Unlimited)"
+    if row["scope_type"] == "credits":
+        n_cred = int(row["scope_value"] or 1)
+        if n_cred == 1:
+            msg = "تم تفعيل الكود! تم إضافة رصيد حصة واحدة لحسابك — اختار أي حصة وافتحها الآن"
+        else:
+            msg = f"تم تفعيل الكود! تم إضافة رصيد {n_cred} حصص لحسابك — اختار أي {n_cred} حصص وافتحهم"
+        conn.close()
+        return {
+            "ok": True,
+            "message": msg,
+            "scope_type": row["scope_type"],
+            "scope_value": row["scope_value"],
+            "expires_at": expires_at,
+        }
     if row["scope_type"] == "grade":
         gmap = {
             "sec3": "Sec 3 — General Secondary",
