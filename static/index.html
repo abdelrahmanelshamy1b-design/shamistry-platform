@@ -36,7 +36,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=9" />
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
 </head>
 <body>
   <header class="navbar no-print">
@@ -133,22 +133,22 @@
             <div class="track-sub">General Secondary • 5 Chapters (Chapter 1 – Chapter 5)</div>
           </button>
 
-          <button class="track-card" data-track="sec2_gen" onclick="selectTrack('sec2_gen', this)">
+          <button class="track-card locked" data-track="sec2_gen" disabled aria-disabled="true">
             <div class="track-eyebrow">
               <span>General Secondary</span>
-              <span class="badge badge-neutral">COMING SOON</span>
+              <span class="badge badge-neutral">LOCKED</span>
             </div>
             <div class="track-title">Sec 2 — General Secondary</div>
-            <div class="track-sub">Egyptian General Secondary Chemistry Track</div>
+            <div class="track-sub">Locked • Coming Soon</div>
           </button>
 
-          <button class="track-card" data-track="sec2_bac" onclick="selectTrack('sec2_bac', this)">
+          <button class="track-card locked" data-track="sec2_bac" disabled aria-disabled="true">
             <div class="track-eyebrow">
               <span>Baccalaureate System</span>
-              <span class="badge badge-neutral">COMING SOON</span>
+              <span class="badge badge-neutral">LOCKED</span>
             </div>
             <div class="track-title">Sec 2 — Baccalaureate</div>
-            <div class="track-sub">Egyptian Baccalaureate Chemistry Track</div>
+            <div class="track-sub">Locked • Coming Soon</div>
           </button>
         </div>
 
@@ -289,6 +289,6 @@
   <div id="toast" class="toast hidden no-print"></div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="/static/app.js?v=9"></script>
+  <script src="/static/app.js?v=10"></script>
 </body>
 </html>

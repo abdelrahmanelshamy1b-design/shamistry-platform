@@ -6,7 +6,8 @@ const state = {
   remainingCredits: 0,
   lessons: [],
   selectedTrack: "sec3",
-  selectedChapter: null, // null = show 5 chapter folders for Sec 3; "Chapter 5" = open folder
+  selectedChapter: null, // null = 5 chapter folders; "Chapter 5" = 2 organic courses
+  selectedSubcourse: null, // "Chapter 5 — Hydrocarbon Derivatives" = open course lectures
   currentLesson: null,
   authMode: "login",
   ytPlayer: null,
@@ -27,6 +28,7 @@ const SEC3_CHAPTERS = [
     num: "CHAPTER 01",
     title: "Chapter 1",
     topic: "Transition Elements",
+    locked: true,
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/></svg>`,
   },
   {
@@ -34,6 +36,7 @@ const SEC3_CHAPTERS = [
     num: "CHAPTER 02",
     title: "Chapter 2",
     topic: "Chemical Analysis",
+    locked: true,
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>`,
   },
   {
@@ -41,6 +44,7 @@ const SEC3_CHAPTERS = [
     num: "CHAPTER 03",
     title: "Chapter 3",
     topic: "Chemical Equilibrium",
+    locked: true,
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18m-7-7 3-6 3 6a3 3 0 0 1-6 0Zm11 0 3-6 3 6a3 3 0 0 1-6 0ZM5 8h14"/></svg>`,
   },
   {
@@ -48,6 +52,7 @@ const SEC3_CHAPTERS = [
     num: "CHAPTER 04",
     title: "Chapter 4",
     topic: "Electrochemistry",
+    locked: true,
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
   },
   {
@@ -55,6 +60,26 @@ const SEC3_CHAPTERS = [
     num: "CHAPTER 05",
     title: "Chapter 5",
     topic: "Organic Chemistry",
+    locked: false,
+    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7 12 2"/><circle cx="12" cy="12" r="4"/></svg>`,
+  },
+];
+
+const ORGANIC_COURSES = [
+  {
+    key: "Chapter 5 — Hydrocarbons",
+    part: "COURSE 01 • ORGANIC CHEMISTRY",
+    title: "Hydrocarbons",
+    topic: "Alkanes, Alkenes, Alkynes, Cyclic Hydrocarbons & Aromatic Benzene",
+    locked: true,
+    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7 12 2"/></svg>`,
+  },
+  {
+    key: "Chapter 5 — Hydrocarbon Derivatives",
+    part: "COURSE 02 • ORGANIC CHEMISTRY",
+    title: "Hydrocarbon Derivatives",
+    topic: "Functional Groups, Alcohols, Phenols, Carboxylic Acids & Esters",
+    locked: false,
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7 12 2"/><circle cx="12" cy="12" r="4"/></svg>`,
   },
 ];
@@ -225,20 +250,40 @@ async function doLogout() {
 // ---------------------------------------------------------------------------
 
 function selectTrack(track, btn) {
+  if (track !== "sec3") return;
   state.selectedTrack = track;
   state.selectedChapter = null;
+  state.selectedSubcourse = null;
   document.querySelectorAll("#trackGrid .track-card").forEach((c) => c.classList.remove("active"));
   if (btn) btn.classList.add("active");
   renderCurriculum();
 }
 
 function openChapterFolder(chapterKey) {
+  const ch = SEC3_CHAPTERS.find((c) => c.key === chapterKey);
+  if (ch && ch.locked) return;
   state.selectedChapter = chapterKey;
+  state.selectedSubcourse = null;
+  renderCurriculum();
+}
+
+function openOrganicCourse(courseKey) {
+  const course = ORGANIC_COURSES.find((c) => c.key === courseKey);
+  if (course && course.locked) return;
+  state.selectedChapter = "Chapter 5";
+  state.selectedSubcourse = courseKey;
+  renderCurriculum();
+}
+
+function backToOrganicCourses() {
+  state.selectedChapter = "Chapter 5";
+  state.selectedSubcourse = null;
   renderCurriculum();
 }
 
 function backToChapters() {
   state.selectedChapter = null;
+  state.selectedSubcourse = null;
   renderCurriculum();
 }
 
@@ -278,27 +323,29 @@ function renderCurriculum() {
     return;
   }
 
-  // Sec 3 General Secondary — Level 1: Show 5 Stylish English Chapter Folders
+  // Sec 3 General Secondary — Level 1: Show 5 English Chapter Folders (Ch 1–4 Locked, Ch 5 Open)
   if (!state.selectedChapter) {
-    countEl.textContent = `5 Chapters • ${trackLessons.length} Lectures Available`;
+    countEl.textContent = `5 Chapters • Chapter 5 (Hydrocarbon Derivatives) Open`;
     mount.innerHTML = `
       <div class="chapters-grid">
         ${SEC3_CHAPTERS.map((ch) => {
           const chLessons = trackLessons.filter((l) => (l.chapter || "").startsWith(ch.key));
-          const hasContent = chLessons.length > 0;
+          const isLocked = Boolean(ch.locked);
           return `
-          <button class="folder-card ${hasContent ? "featured" : ""}" onclick="openChapterFolder('${ch.key}')">
+          <button class="folder-card ${isLocked ? "locked" : "featured"}" ${
+            isLocked ? 'disabled aria-disabled="true"' : `onclick="openChapterFolder('${ch.key}')"`
+          }>
             <div class="folder-top">
-              <div class="icon-badge">${ch.icon}</div>
-              <span class="badge ${hasContent ? "badge-orange" : "badge-neutral"}">
-                ${hasContent ? `${chLessons.length} ${chLessons.length === 1 ? "Lecture" : "Lectures"}` : "Coming Soon"}
+              <div class="icon-badge">${isLocked ? LOCK_ICON : ch.icon}</div>
+              <span class="badge ${isLocked ? "badge-neutral" : "badge-orange"}">
+                ${isLocked ? "LOCKED" : `2 Courses • ${chLessons.length} Lectures`}
               </span>
             </div>
             <h3 class="folder-name">${ch.title}</h3>
             <div class="folder-topic">${ch.topic}</div>
             <div class="folder-foot">
-              <span>${hasContent ? "Open Folder" : "Empty Folder"}</span>
-              <span>→</span>
+              <span>${isLocked ? "Locked • Coming Soon" : "Open Organic Chemistry"}</span>
+              <span>${isLocked ? "" : "→"}</span>
             </div>
           </button>`;
         }).join("")}
@@ -306,43 +353,77 @@ function renderCurriculum() {
     return;
   }
 
-  // Sec 3 General Secondary — Level 2: Inside Selected Chapter Folder
-  const chMeta = SEC3_CHAPTERS.find((c) => c.key === state.selectedChapter) || {
-    title: state.selectedChapter,
-    topic: "Sec 3 Chemistry",
-  };
-  const chLessons = trackLessons.filter((l) => (l.chapter || "").startsWith(state.selectedChapter));
-  countEl.textContent = `${chMeta.title} • ${chLessons.length} Lectures`;
+  // Sec 3 General Secondary — Level 2 (Chapter 5): Split into 2 Courses (Hydrocarbons [LOCKED] vs Hydrocarbon Derivatives [OPEN])
+  if (state.selectedChapter === "Chapter 5" && !state.selectedSubcourse) {
+    countEl.textContent = `Chapter 5 • 2 Organic Courses`;
+    const breadcrumb = `
+      <div class="breadcrumb-bar">
+        <div>
+          <div class="eyebrow">Sec 3 — General Secondary / Chapter 5</div>
+          <div class="breadcrumb-title">Chapter 5 — Organic Chemistry (2 Courses)</div>
+        </div>
+        <button class="btn btn-dark btn-sm" onclick="backToChapters()">← Back to All 5 Chapters</button>
+      </div>`;
+
+    mount.innerHTML =
+      breadcrumb +
+      `
+      <div class="subcourses-grid">
+        ${ORGANIC_COURSES.map((course) => {
+          const courseLessons = trackLessons.filter((l) => {
+            const chName = (l.chapter || "").toLowerCase();
+            if (course.key.includes("Derivatives")) {
+              return chName.includes("derivative") || chName === "chapter 5";
+            }
+            return chName.includes("hydrocarbons") && !chName.includes("derivative");
+          });
+          const isLocked = Boolean(course.locked);
+          return `
+          <button class="folder-card ${isLocked ? "locked" : "featured"}" style="padding:26px;" ${
+            isLocked ? 'disabled aria-disabled="true"' : `onclick="openOrganicCourse('${course.key}')"`
+          }>
+            <div class="folder-top">
+              <div class="icon-badge">${isLocked ? LOCK_ICON : course.icon}</div>
+              <span class="badge ${isLocked ? "badge-neutral" : "badge-orange"}">
+                ${isLocked ? "LOCKED" : `OPEN • ${courseLessons.length} ${courseLessons.length === 1 ? "Lecture" : "Lectures"}`}
+              </span>
+            </div>
+            <div class="eyebrow" style="margin-bottom:4px;">${course.part}</div>
+            <h3 class="folder-name" style="font-size:1.45rem;">${course.title}</h3>
+            <div class="folder-topic">${course.topic}</div>
+            <div class="folder-foot">
+              <span>${isLocked ? "Locked • Coming Soon" : "Open Course Lectures"}</span>
+              <span>${isLocked ? "" : "→"}</span>
+            </div>
+          </button>`;
+        }).join("")}
+      </div>`;
+    return;
+  }
+
+  // Sec 3 General Secondary — Level 3: Inside Hydrocarbon Derivatives Course
+  const courseMeta = ORGANIC_COURSES.find((c) => c.key === state.selectedSubcourse) || ORGANIC_COURSES[1];
+  const chLessons = trackLessons.filter((l) => {
+    const chName = (l.chapter || "").toLowerCase();
+    return chName.includes("derivative") || chName === "chapter 5";
+  });
+  countEl.textContent = `${courseMeta.title} • ${chLessons.length} Lectures`;
 
   const breadcrumb = `
     <div class="breadcrumb-bar">
       <div>
         <div class="eyebrow">
-          Sec 3 — General Secondary  /  ${escapeHtml(chMeta.title)}
+          Sec 3 — General Secondary / Chapter 5 — Organic Chemistry / ${escapeHtml(courseMeta.title)}
         </div>
         <div class="breadcrumb-title">
-          ${escapeHtml(chMeta.title)} — ${escapeHtml(chMeta.topic)}
+          ${escapeHtml(courseMeta.title)} — ${escapeHtml(courseMeta.topic)}
         </div>
       </div>
-      <button class="btn btn-dark btn-sm" onclick="backToChapters()">← Back to All 5 Chapters</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-dark btn-sm" onclick="backToOrganicCourses()">← Back to Chapter 5 Courses</button>
+        <button class="btn btn-outline btn-sm" onclick="backToChapters()">All 5 Chapters</button>
+      </div>
     </div>`;
-
-  if (!chLessons.length) {
-    mount.innerHTML =
-      breadcrumb +
-      `
-      <div class="empty-state">
-        <div class="icon-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        </div>
-        <h3>${escapeHtml(chMeta.title)} (${escapeHtml(chMeta.topic)}) — Coming Soon</h3>
-        <p>
-          Lectures for <strong>${escapeHtml(chMeta.title)}</strong> haven't been uploaded yet. Explore <strong>Chapter 5 — Organic Chemistry</strong> for available lectures!
-        </p>
-        <button class="btn btn-orange btn-sm" onclick="openChapterFolder('Chapter 5')">Go to Chapter 5 (Organic Chemistry) →</button>
-      </div>`;
-    return;
-  }
 
   mount.innerHTML = breadcrumb + `<div class="grid">${chLessons.map(renderLessonCard).join("")}</div>`;
 }

@@ -445,6 +445,12 @@ input[type="radio"] {
 
 .track-card:hover { border-color: var(--o); }
 .track-card.active { background: var(--k); border-color: var(--k); color: var(--p); }
+.track-card.locked {
+  opacity: 0.62;
+  cursor: not-allowed;
+  background: var(--p);
+}
+.track-card.locked:hover { border-color: var(--l); }
 
 .track-eyebrow {
   display: flex;
@@ -488,6 +494,32 @@ input[type="radio"] {
 .folder-card.featured:hover {
   border-color: var(--o);
   box-shadow: 0 0 0 1.5px var(--o);
+}
+
+.folder-card.locked {
+  opacity: 0.62;
+  cursor: not-allowed;
+  background: var(--p);
+}
+
+.folder-card.locked:hover {
+  border-color: var(--l);
+  box-shadow: none;
+}
+
+.folder-card.locked .icon-badge {
+  background: var(--l);
+  color: var(--m);
+}
+
+.subcourses-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 720px) {
+  .subcourses-grid { grid-template-columns: 1fr; }
 }
 
 .folder-top {

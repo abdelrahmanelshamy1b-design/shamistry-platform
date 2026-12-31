@@ -18,7 +18,8 @@ const SEC3_CHAPTERS = [
   { key: "Chapter 2", title: "Chapter 2", topic: "Chemical Analysis" },
   { key: "Chapter 3", title: "Chapter 3", topic: "Chemical Equilibrium" },
   { key: "Chapter 4", title: "Chapter 4", topic: "Electrochemistry" },
-  { key: "Chapter 5", title: "Chapter 5", topic: "Organic Chemistry" },
+  { key: "Chapter 5 — Hydrocarbons", title: "Chapter 5 — Hydrocarbons", topic: "Organic Course 1" },
+  { key: "Chapter 5 — Hydrocarbon Derivatives", title: "Chapter 5 — Hydrocarbon Derivatives", topic: "Organic Course 2" },
 ];
 
 async function api(url, opts = {}) {
@@ -217,9 +218,9 @@ function updateScopeValueOptions(defaultVal = null) {
     sel.innerHTML = `<option value="all">all</option>`;
   } else if (type === "chapter") {
     wrap.classList.remove("hidden");
-    lbl.textContent = "اختر الشابتر (Sec 3)";
+    lbl.textContent = "اختر الشابتر / الكورس (Sec 3)";
     sel.innerHTML = SEC3_CHAPTERS.map(
-      (ch) => `<option value="sec3:${ch.key}" ${ch.key === "Chapter 5" ? "selected" : ""}>Sec 3 — ${ch.title} (${ch.topic})</option>`
+      (ch) => `<option value="sec3:${ch.key}" ${ch.key.includes("Derivatives") ? "selected" : ""}>Sec 3 — ${ch.title} (${ch.topic})</option>`
     ).join("");
   } else if (type === "grade") {
     wrap.classList.remove("hidden");
@@ -496,7 +497,7 @@ function resetLessonForm() {
   ["lfTitle", "lfYoutube", "lfDuration", "lfPdf", "lfDesc"].forEach(
     (id) => (document.getElementById(id).value = "")
   );
-  document.getElementById("lfChapter").value = "Chapter 5";
+  document.getElementById("lfChapter").value = "Chapter 5 — Hydrocarbon Derivatives";
   document.getElementById("lfFree").value = "0";
   document.getElementById("cancelEditBtn").classList.add("hidden");
 }
