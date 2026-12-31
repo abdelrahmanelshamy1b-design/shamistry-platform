@@ -230,24 +230,20 @@ h1, h2, h3, .display-font {
 
 .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
 
-/* Crops the banner artwork to the lab photo: its left half repeats the headline */
 .hero-visual {
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 22px;
   border: 3px solid var(--k);
   box-shadow: 10px 10px 0 var(--k);
   background: var(--k);
-  direction: ltr;
 }
 
 .hero-visual img {
-  position: absolute;
-  top: -23.6%;
-  left: -116.2%;
-  width: 221.6%;
-  max-width: none;
-  height: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
   display: block;
 }
 
@@ -646,44 +642,100 @@ input[type="radio"] {
 
 .lesson-body .btn { width: 100%; margin-top: 4px; }
 
-/* ================= ABOUT ================= */
-.about-band {
+/* ================= WELCOME & ABOUT MR. ABDELRAHMAN ================= */
+.welcome-band {
   margin-top: 56px;
   background: var(--w);
   border: var(--line);
   border-radius: 24px;
-  padding: 32px;
+  padding: 36px;
+  box-shadow: var(--shadow-sm);
 }
 
-.about-top {
+.welcome-grid {
   display: grid;
-  grid-template-columns: 144px 1fr auto;
-  gap: 24px;
+  grid-template-columns: 1.05fr 1.15fr;
+  gap: 36px;
   align-items: center;
-  padding-bottom: 26px;
-  border-bottom: var(--line);
-  margin-bottom: 26px;
 }
 
-.about-top h2 { margin: 2px 0 6px; font-size: 1.75rem; }
-.about-top p { margin: 0; color: var(--m); font-size: 1rem; line-height: 1.8; }
-.about-actions { display: flex; flex-direction: column; gap: 8px; }
+.welcome-photo-wrap {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid var(--k);
+  box-shadow: 8px 8px 0 var(--o);
+  background: var(--k);
+  aspect-ratio: 16 / 10;
+}
 
-.about-avatar {
-  width: 144px;
-  height: 144px;
-  border-radius: 50%;
+.welcome-photo-wrap img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  object-position: center 20%;
+  display: block;
 }
 
-.posts-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+.welcome-photo-tag {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: rgba(26, 23, 20, 0.88);
+  color: var(--p);
+  font-size: 0.86rem;
+  font-weight: 700;
+  border: 1px solid rgba(250, 245, 236, 0.18);
 }
 
-.post-tile { border-radius: 16px; overflow: hidden; border: var(--line); background: var(--k); }
-.post-tile img { width: 100%; height: auto; display: block; }
+.welcome-photo-tag .tag-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--o);
+  flex-shrink: 0;
+}
+
+.welcome-copy h2 {
+  margin: 4px 0 12px;
+  font-size: clamp(1.55rem, 2.8vw, 2.05rem);
+  line-height: 1.25;
+}
+
+.welcome-copy p {
+  margin: 0 0 12px;
+  color: var(--m);
+  font-size: 1rem;
+  line-height: 1.85;
+}
+
+.welcome-copy .welcome-lead {
+  color: var(--k);
+  font-weight: 500;
+}
+
+.welcome-quote {
+  margin: 16px 0 22px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--ol);
+  border-right: 4px solid var(--o);
+  color: var(--k);
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.75;
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 
 /* ================= PANELS ================= */
 .panel {
@@ -927,7 +979,14 @@ td .btn-sm { min-height: 36px; padding: 5px 12px; }
 }
 
 .footer-brand { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.footer img { height: 54px; width: auto; }
+.footer-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--p);
+}
+.footer img { height: 46px; width: auto; display: block; }
 .footer-title { color: var(--p); font-weight: 700; }
 .footer-sub { font-size: 0.9rem; margin-top: 2px; }
 
@@ -1008,9 +1067,8 @@ td .btn-sm { min-height: 36px; padding: 5px 12px; }
 /* ================= RESPONSIVE ================= */
 @media (max-width: 900px) {
   .hero-inner { grid-template-columns: 1fr; padding: 36px 30px 42px; gap: 32px; }
-  .redeem-card, .posts-grid, .track-grid { grid-template-columns: 1fr; }
+  .redeem-card, .track-grid, .welcome-grid { grid-template-columns: 1fr; }
   .watch-layout { grid-template-columns: minmax(0, 1fr); }
-  .about-top { grid-template-columns: 1fr; text-align: center; justify-items: center; }
 }
 
 @media (max-width: 560px) {
@@ -1031,7 +1089,8 @@ td .btn-sm { min-height: 36px; padding: 5px 12px; }
   .redeem-row { flex-direction: column; }
   .curriculum-zone { margin-top: 36px; }
   .curriculum-head h2 { font-size: 1.4rem; }
-  .about-band { padding: 24px 18px; }
+  .welcome-band { padding: 24px 18px; }
+  .welcome-photo-wrap { box-shadow: 5px 5px 0 var(--o); }
   .panel { padding: 18px; }
 }
 
