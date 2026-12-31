@@ -94,25 +94,18 @@ async function refreshMe() {
 
   const navAuthBtn = document.getElementById("navAuthBtn");
   const navUserBox = document.getElementById("navUserBox");
-  const navAdminBtn = document.getElementById("navAdminBtn");
-  const heroAdminBtn = document.getElementById("heroAdminBtn");
+  const heroRegisterBtn = document.getElementById("heroRegisterBtn");
   const summary = document.getElementById("myCodesSummary");
 
   if (state.user) {
     navAuthBtn.classList.add("hidden");
     navUserBox.classList.remove("hidden");
-    document.getElementById("navUserName").textContent =
-      state.user.role === "admin" ? "المدرس • " + state.user.name : state.user.name;
+    document.getElementById("navUserName").textContent = state.user.name;
+    if (heroRegisterBtn) heroRegisterBtn.classList.add("hidden");
 
     if (state.user.role === "admin") {
-      navAdminBtn.classList.remove("hidden");
-      heroAdminBtn.classList.remove("hidden");
-      heroAdminBtn.textContent = "فتح لوحة تحكم المدرس";
-      heroAdminBtn.onclick = () => navigate("admin");
-      summary.textContent = "أنت داخل بحساب المدرس — كل الحصص مفتوحة لك للمعاينة.";
+      summary.textContent = "كل الحصص مفتوحة لك للمعاينة.";
     } else {
-      navAdminBtn.classList.add("hidden");
-      heroAdminBtn.classList.add("hidden");
       summary.innerHTML =
         state.activeCodes.length > 0
           ? `عندك <strong style="color:var(--success)">${state.activeCodes.length}</strong> كود مفعّل على حسابك حالياً.`
@@ -121,10 +114,7 @@ async function refreshMe() {
   } else {
     navAuthBtn.classList.remove("hidden");
     navUserBox.classList.add("hidden");
-    navAdminBtn.classList.add("hidden");
-    heroAdminBtn.classList.remove("hidden");
-    heroAdminBtn.textContent = "دخول المدرس (Admin)";
-    heroAdminBtn.onclick = () => openAuthModal("admin");
+    if (heroRegisterBtn) heroRegisterBtn.classList.remove("hidden");
     summary.textContent = "سجّل دخولك واكتب الكود هنا عشان تفتح الحصة أو الباقة فوراً على حسابك.";
   }
 }
@@ -132,7 +122,6 @@ async function refreshMe() {
 function navigate(view) {
   document.getElementById("viewHome").classList.add("hidden");
   document.getElementById("viewWatch").classList.add("hidden");
-  document.getElementById("viewAdmin").classList.add("hidden");
 
   if (view !== "watch") destroyPlayer();
 
@@ -142,13 +131,6 @@ function navigate(view) {
   } else if (view === "watch") {
     document.getElementById("viewWatch").classList.remove("hidden");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  } else if (view === "admin") {
-    if (!state.user || state.user.role !== "admin") {
-      openAuthModal("admin");
-      return;
-    }
-    document.getElementById("viewAdmin").classList.remove("hidden");
-    loadAdminDashboard();
   }
 }
 
@@ -179,34 +161,22 @@ function closeAuthModal() {
 }
 
 function setAuthMode(mode) {
-  state.authMode = mode;
+  state.authMode = mode === "register" ? "register" : "login";
   document.querySelectorAll("#authTabs .tab").forEach((t) => t.classList.remove("active"));
-  const activeId =
-    mode === "login" ? "authTabLogin" : mode === "register" ? "authTabRegister" : "authTabAdmin";
+  const activeId = state.authMode === "register" ? "authTabRegister" : "authTabLogin";
   document.getElementById(activeId).classList.add("active");
 
-  document.getElementById("authNameWrap").classList.toggle("hidden", mode !== "register");
-  document.getElementById("authGradeWrap").classList.toggle("hidden", mode !== "register");
+  document.getElementById("authNameWrap").classList.toggle("hidden", state.authMode !== "register");
+  document.getElementById("authGradeWrap").classList.toggle("hidden", state.authMode !== "register");
 
-  const phoneInp = document.getElementById("authPhone");
-  const phoneLbl = document.getElementById("authPhoneLabel");
   const title = document.getElementById("authTitle");
   const btn = document.getElementById("authSubmitBtn");
 
-  if (mode === "admin") {
-    title.textContent = "دخول لوحة تحكم المدرس";
-    phoneLbl.textContent = "اسم المستخدم (admin)";
-    phoneInp.value = "admin";
-    btn.textContent = "دخول لوحة المدرس";
-  } else if (mode === "register") {
+  if (state.authMode === "register") {
     title.textContent = "إنشاء حساب طالب جديد";
-    phoneLbl.textContent = "رقم تليفون الطالب";
-    if (phoneInp.value === "admin") phoneInp.value = "";
     btn.textContent = "إنشاء الحساب";
   } else {
     title.textContent = "تسجيل دخول الطالب";
-    phoneLbl.textContent = "رقم تليفون الطالب";
-    if (phoneInp.value === "admin") phoneInp.value = "";
     btn.textContent = "دخول";
   }
 }
@@ -233,11 +203,7 @@ async function submitAuth() {
     closeAuthModal();
     document.getElementById("authPassword").value = "";
     await refreshMe();
-    if (state.user && state.user.role === "admin" && state.authMode === "admin") {
-      navigate("admin");
-    } else {
-      await loadLessons();
-    }
+    await loadLessons();
   } catch (e) {
     showToast(e.message, "err");
   }
@@ -597,330 +563,6 @@ async function submitQuiz() {
     const box = document.getElementById("quizScoreBox");
     box.textContent = `درجتك: ${res.score} من ${res.total} — ${res.score === res.total ? "ممتاز يا بطل!" : "راجع الشرح تحت كل سؤال."}`;
     box.classList.remove("hidden");
-  } catch (e) {
-    showToast(e.message, "err");
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Admin Dashboard
-// ---------------------------------------------------------------------------
-
-async function loadAdminDashboard() {
-  const [stats, lessonsData] = await Promise.all([
-    api("/api/admin/stats"),
-    api("/api/lessons"),
-  ]);
-  state.lessons = lessonsData.lessons || [];
-
-  document.getElementById("adminStats").innerHTML = `
-    <div class="stat-card" style="border-right-color:var(--navy)"><div class="label">إجمالي الطلاب</div><div class="val">${stats.students}</div></div>
-    <div class="stat-card" style="border-right-color:var(--light-blue)"><div class="label">عدد الحصص</div><div class="val">${stats.lessons}</div></div>
-    <div class="stat-card" style="border-right-color:var(--success)"><div class="label">أكواد متاحة للبيع</div><div class="val" style="color:var(--success)">${stats.codes_available}</div></div>
-    <div class="stat-card" style="border-right-color:var(--orange)"><div class="label">أكواد مفعّلة</div><div class="val" style="color:var(--orange)">${stats.codes_used}</div></div>
-    <div class="stat-card" style="border-right-color:var(--light-blue-deep)"><div class="label">إجمالي المشاهدات</div><div class="val" style="color:var(--light-blue-deep)">${stats.total_views}</div></div>
-  `;
-
-  updateScopeValueOptions();
-  renderAdminLessons();
-  await loadAdminCodes("all");
-  await loadAdminStudents();
-}
-
-function switchAdminTab(tab, btn) {
-  document.getElementById("adminTabCodes").classList.toggle("hidden", tab !== "codes");
-  document.getElementById("adminTabLessons").classList.toggle("hidden", tab !== "lessons");
-  document.getElementById("adminTabStudents").classList.toggle("hidden", tab !== "students");
-  document.querySelectorAll("#adminMainTabs .tab").forEach((t) => t.classList.remove("active"));
-  btn.classList.add("active");
-}
-
-function updateScopeValueOptions() {
-  const type = document.getElementById("genScopeType").value;
-  const wrap = document.getElementById("genScopeValWrap");
-  const sel = document.getElementById("genScopeValue");
-  const lbl = document.getElementById("genScopeValLabel");
-
-  if (type === "all") {
-    wrap.classList.add("hidden");
-    sel.innerHTML = `<option value="all">all</option>`;
-  } else if (type === "chapter") {
-    wrap.classList.remove("hidden");
-    lbl.textContent = "اختر الشابتر (Sec 3)";
-    sel.innerHTML = SEC3_CHAPTERS.map(
-      (ch) => `<option value="sec3:${ch.key}" ${ch.key === "Chapter 5" ? "selected" : ""}>Sec 3 — ${ch.title} (${ch.topic})</option>`
-    ).join("");
-  } else if (type === "grade") {
-    wrap.classList.remove("hidden");
-    lbl.textContent = "اختر المسار / الصف";
-    sel.innerHTML = `
-      <option value="sec3">Sec 3 — General Secondary</option>
-      <option value="sec2_gen">Sec 2 — General Secondary</option>
-      <option value="sec2_bac">Sec 2 — Baccalaureate</option>`;
-  } else {
-    wrap.classList.remove("hidden");
-    lbl.textContent = "اختر الحصة";
-    sel.innerHTML = state.lessons
-      .map((l) => `<option value="${l.id}">[${l.chapter}] ${escapeHtml(l.title)}</option>`)
-      .join("");
-  }
-}
-
-async function generateCodes() {
-  const scope_type = document.getElementById("genScopeType").value;
-  const scope_value = scope_type === "all" ? "all" : document.getElementById("genScopeValue").value;
-  const count = Number(document.getElementById("genCount").value) || 10;
-  const max_views = Number(document.getElementById("genMaxViews").value) || 0;
-  const validity_days = Number(document.getElementById("genValidDays").value) || 0;
-  const note = document.getElementById("genNote").value.trim();
-
-  try {
-    const res = await api("/api/admin/codes/generate", {
-      method: "POST",
-      body: JSON.stringify({ scope_type, scope_value, count, max_views, validity_days, note }),
-    });
-    document.getElementById("generatedCodesText").value = res.codes.join("\n");
-    document.getElementById("generatedCodesBox").classList.remove("hidden");
-    showToast(`تم توليد ${res.count} كود تفعيل بنجاح`);
-    await loadAdminDashboard();
-  } catch (e) {
-    showToast(e.message, "err");
-  }
-}
-
-function copyGeneratedCodes() {
-  navigator.clipboard.writeText(document.getElementById("generatedCodesText").value);
-  showToast("تم نسخ كل الأكواد — جاهزة للواتساب");
-}
-
-async function loadAdminCodes(status = "all", btn = null) {
-  if (btn) {
-    document.querySelectorAll("#codeFilterTabs .tab").forEach((t) => t.classList.remove("active"));
-    btn.classList.add("active");
-  }
-  const data = await api(`/api/admin/codes?status=${status}`);
-  state.adminCodes = data.codes || [];
-  const tbody = document.getElementById("adminCodesTbody");
-  if (!state.adminCodes.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">لا توجد أكواد هنا</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = state.adminCodes
-    .map((c) => {
-      const scopeLabel =
-        c.scope_type === "all"
-          ? "VIP All-Access"
-          : c.scope_type === "chapter"
-          ? c.scope_value.replace("sec3:", "Sec 3 • ")
-          : c.scope_type === "grade"
-          ? GRADE_LABELS[c.scope_value] || c.scope_value
-          : c.lesson_title || `Lesson #${c.scope_value}`;
-
-      const statusBadge =
-        c.status === "available"
-          ? `<span class="badge badge-emerald">متاح</span>`
-          : c.status === "used"
-          ? `<span class="badge badge-orange-soft">مستخدم</span>`
-          : `<span class="badge badge-danger">ملغي</span>`;
-
-      const studentInfo = c.student_name
-        ? `${escapeHtml(c.student_name)} <span style="color:var(--muted);font-size:0.8rem;">(${escapeHtml(c.student_phone)})</span>`
-        : "—";
-
-      const limits = `${c.max_views === 0 ? "مفتوح" : c.max_views + " مشاهدة"} / ${
-        c.validity_days === 0 ? "دائم" : c.validity_days + " يوم"
-      }`;
-
-      const act =
-        c.status !== "revoked"
-          ? `<button class="btn btn-outline-navy btn-sm" onclick="copyOne('${c.code}')">نسخ</button>
-             <button class="btn btn-danger btn-sm" onclick="revokeCode(${c.id})">إلغاء</button>`
-          : "—";
-
-      return `
-      <tr>
-        <td><span class="mono">${escapeHtml(c.code)}</span></td>
-        <td>${escapeHtml(scopeLabel)}</td>
-        <td>${statusBadge}</td>
-        <td>${studentInfo}</td>
-        <td>${limits}</td>
-        <td style="color:var(--muted);">${escapeHtml(c.note || "")}</td>
-        <td style="white-space:nowrap;">${act}</td>
-      </tr>`;
-    })
-    .join("");
-}
-
-function copyOne(code) {
-  navigator.clipboard.writeText(code);
-  showToast(`تم نسخ الكود: ${code}`);
-}
-
-async function revokeCode(id) {
-  if (!confirm("متأكد من إلغاء الكود ده؟")) return;
-  await api(`/api/admin/codes/${id}/revoke`, { method: "POST" });
-  showToast("تم إلغاء الكود");
-  await loadAdminDashboard();
-}
-
-function printAvailableCodes() {
-  const avail = state.adminCodes.filter((c) => c.status === "available");
-  if (!avail.length) {
-    showToast("مفيش أكواد متاحة للطباعة", "err");
-    return;
-  }
-  const area = document.getElementById("printArea");
-  area.innerHTML = `
-    <div style="text-align:center;margin-bottom:18px;">
-      <img src="/static/logo-light.png" style="height:48px;" />
-      <h2 style="margin:6px 0 0;color:#071222;">أكواد تفعيل منصة THE SHAMISTRY</h2>
-    </div>
-    <div class="print-cards-grid">
-      ${avail
-        .map(
-          (c) => `
-        <div class="code-card-print">
-          <img src="/static/logo-light.png" style="height:30px;margin-bottom:6px;" />
-          <div style="font-size:0.84rem;color:#52637A;">مستر عبدالرحمن الشامي • ${escapeHtml(
-            c.lesson_title || GRADE_LABELS[c.scope_value] || "VIP"
-          )}</div>
-          <div style="font-family:Consolas,monospace;font-size:1.35rem;font-weight:900;margin:10px 0;letter-spacing:0.12em;color:#071222;">${escapeHtml(
-            c.code
-          )}</div>
-          <div style="font-size:0.78rem;color:#FF6B00;font-weight:700;">${
-            c.max_views === 0 ? "مشاهدات مفتوحة" : c.max_views + " مشاهدات"
-          } • ${c.validity_days === 0 ? "صالح دائماً" : "صالح " + c.validity_days + " يوم"} • 01275279992</div>
-        </div>`
-        )
-        .join("")}
-    </div>`;
-  window.print();
-}
-
-function renderAdminLessons() {
-  const tbody = document.getElementById("adminLessonsTbody");
-  tbody.innerHTML = state.lessons
-    .map(
-      (l) => `
-    <tr>
-      <td>${l.id}</td>
-      <td>${GRADE_LABELS[l.grade] || l.grade}</td>
-      <td><strong>${escapeHtml(l.title)}</strong><div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(l.chapter)}</div></td>
-      <td><span class="mono">${escapeHtml(l.youtube_id || "")}</span></td>
-      <td>${l.is_free ? `<span class="badge badge-emerald">مجانية</span>` : `<span class="badge badge-orange-soft">بكود</span>`}</td>
-      <td style="white-space:nowrap;">
-        <button class="btn btn-outline-navy btn-sm" onclick="editLesson(${l.id})">تعديل</button>
-        <button class="btn btn-navy btn-sm" onclick="openLesson(${l.id})">معاينة</button>
-        <button class="btn btn-danger btn-sm" onclick="deleteLesson(${l.id})">حذف</button>
-      </td>
-    </tr>`
-    )
-    .join("");
-}
-
-function editLesson(id) {
-  const l = state.lessons.find((x) => x.id === id);
-  if (!l) return;
-  document.getElementById("editLessonId").value = l.id;
-  document.getElementById("lessonFormTitle").textContent = `تعديل الحصة #${l.id}`;
-  document.getElementById("lfGrade").value = l.grade;
-  document.getElementById("lfChapter").value = l.chapter;
-  document.getElementById("lfTitle").value = l.title;
-  document.getElementById("lfYoutube").value = `https://youtu.be/${l.youtube_id}`;
-  document.getElementById("lfDuration").value = l.duration || "";
-  document.getElementById("lfPdf").value = l.pdf_url || "";
-  document.getElementById("lfOrder").value = l.order_index || 1;
-  document.getElementById("lfFree").value = l.is_free ? "1" : "0";
-  document.getElementById("lfDesc").value = l.description || "";
-  document.getElementById("cancelEditBtn").classList.remove("hidden");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function resetLessonForm() {
-  document.getElementById("editLessonId").value = "";
-  document.getElementById("lessonFormTitle").textContent = "إضافة حصة جديدة بلينك يوتيوب";
-  ["lfTitle", "lfYoutube", "lfDuration", "lfPdf", "lfDesc"].forEach(
-    (id) => (document.getElementById(id).value = "")
-  );
-  document.getElementById("lfChapter").value = "Chapter 5";
-  document.getElementById("lfFree").value = "0";
-  document.getElementById("cancelEditBtn").classList.add("hidden");
-}
-
-async function saveLesson() {
-  const editId = document.getElementById("editLessonId").value;
-  const existing = editId ? state.lessons.find((x) => x.id === Number(editId)) : null;
-
-  const payload = {
-    grade: document.getElementById("lfGrade").value,
-    chapter: document.getElementById("lfChapter").value.trim(),
-    title: document.getElementById("lfTitle").value.trim(),
-    youtube_url: document.getElementById("lfYoutube").value.trim(),
-    duration: document.getElementById("lfDuration").value.trim(),
-    pdf_url: document.getElementById("lfPdf").value.trim(),
-    order_index: Number(document.getElementById("lfOrder").value) || 1,
-    is_free: document.getElementById("lfFree").value === "1",
-    description: document.getElementById("lfDesc").value.trim(),
-    highlights: existing ? existing.highlights || [] : [],
-    quiz: existing ? existing.quiz || [] : [],
-  };
-
-  try {
-    if (editId) {
-      await api(`/api/admin/lessons/${editId}`, { method: "PUT", body: JSON.stringify(payload) });
-      showToast("تم تعديل الحصة بنجاح");
-    } else {
-      await api("/api/admin/lessons", { method: "POST", body: JSON.stringify(payload) });
-      showToast("تم إضافة الحصة الجديدة بنجاح");
-    }
-    resetLessonForm();
-    await loadAdminDashboard();
-  } catch (e) {
-    showToast(e.message, "err");
-  }
-}
-
-async function deleteLesson(id) {
-  if (!confirm("متأكد من حذف الحصة دي؟")) return;
-  await api(`/api/admin/lessons/${id}`, { method: "DELETE" });
-  showToast("تم حذف الحصة");
-  await loadAdminDashboard();
-}
-
-async function loadAdminStudents() {
-  const data = await api("/api/admin/students");
-  const tbody = document.getElementById("adminStudentsTbody");
-  if (!data.students.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لسه مفيش طلاب سجلوا</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = data.students
-    .map(
-      (s) => `
-    <tr>
-      <td><strong>${escapeHtml(s.name)}</strong></td>
-      <td class="mono">${escapeHtml(s.phone)}</td>
-      <td>${GRADE_LABELS[s.grade] || s.grade}</td>
-      <td>${s.codes_count}</td>
-      <td>${s.total_views}</td>
-    </tr>`
-    )
-    .join("");
-}
-
-async function changeAdminPassword() {
-  try {
-    await api("/api/admin/change-password", {
-      method: "POST",
-      body: JSON.stringify({
-        old_password: document.getElementById("oldPass").value,
-        new_password: document.getElementById("newPass").value,
-      }),
-    });
-    document.getElementById("oldPass").value = "";
-    document.getElementById("newPass").value = "";
-    showToast("تم تغيير كلمة السر بنجاح");
   } catch (e) {
     showToast(e.message, "err");
   }

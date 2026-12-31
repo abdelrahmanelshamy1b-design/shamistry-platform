@@ -52,7 +52,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
           تفعيل كود
         </button>
-        <button class="btn btn-lightblue btn-sm hidden" id="navAdminBtn" onclick="navigate('admin')">لوحة المدرس</button>
         <button class="btn btn-outline-light btn-sm" id="navAuthBtn" onclick="openAuthModal('login')">تسجيل الدخول</button>
         <div class="hidden" id="navUserBox" style="display:flex;align-items:center;gap:8px;">
           <span class="badge badge-lightblue" id="navUserName"></span>
@@ -88,7 +87,7 @@
           </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;">
             <button class="btn btn-orange" onclick="scrollToLessons()">تصفّح الحصص الآن</button>
-            <button class="btn btn-outline-light" id="heroAdminBtn" onclick="openAuthModal('admin')">دخول المدرس (Admin)</button>
+            <button class="btn btn-outline-light" id="heroRegisterBtn" onclick="openAuthModal('register')">إنشاء حساب طالب</button>
           </div>
         </div>
 
@@ -227,220 +226,6 @@
     </div>
   </section>
 
-  <!-- VIEW 3: TEACHER ADMIN DASHBOARD -->
-  <section id="viewAdmin" class="app-shell hidden no-print">
-    <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-      <div>
-        <div style="color:var(--orange);font-size:0.8rem;font-weight:800;">THE SHAMISTRY • CONTROL CENTER</div>
-        <h2 class="display-font" style="margin:2px 0 0;color:var(--navy);font-size:1.7rem;">لوحة تحكم مستر عبدالرحمن الشامي</h2>
-      </div>
-      <button class="btn btn-outline-navy btn-sm" onclick="navigate('home')">عرض المنصة كطالب</button>
-    </div>
-
-    <div class="stats-grid" id="adminStats"></div>
-
-    <div class="tabs" id="adminMainTabs" style="margin-bottom:18px;">
-      <button class="tab active" data-atab="codes" onclick="switchAdminTab('codes', this)">أكواد التفعيل</button>
-      <button class="tab" data-atab="lessons" onclick="switchAdminTab('lessons', this)">إدارة الحصص</button>
-      <button class="tab" data-atab="students" onclick="switchAdminTab('students', this)">الطلاب والإعدادات</button>
-    </div>
-
-    <!-- Admin Tab 1: Activation Codes -->
-    <div id="adminTabCodes">
-      <div class="panel" style="margin-bottom:20px;border-top:4px solid var(--orange);">
-        <h3 style="margin:0 0 14px;color:var(--navy);">توليد أكواد تفعيل جديدة بالجملة</h3>
-        <div class="form-grid">
-          <div class="field">
-            <label>نوع الكود (يفتح إيه؟)</label>
-            <select id="genScopeType" onchange="updateScopeValueOptions()">
-              <option value="chapter">شابتر كامل (Full Chapter — e.g. Chapter 5)</option>
-              <option value="lesson">حصة معينة (Single Lesson)</option>
-              <option value="grade">مسار / صف كامل (Full Track)</option>
-              <option value="all">كل المنصة (VIP All-Access)</option>
-            </select>
-          </div>
-          <div class="field" id="genScopeValWrap">
-            <label id="genScopeValLabel">اختر الحصة</label>
-            <select id="genScopeValue"></select>
-          </div>
-          <div class="field">
-            <label>عدد الأكواد</label>
-            <input id="genCount" type="number" min="1" max="200" value="10" />
-          </div>
-          <div class="field">
-            <label>أقصى عدد مشاهدات (0 = مفتوح)</label>
-            <input id="genMaxViews" type="number" min="0" max="999" value="5" />
-          </div>
-          <div class="field">
-            <label>الصلاحية بالأيام بعد التفعيل (0 = دائم)</label>
-            <input id="genValidDays" type="number" min="0" max="365" value="30" />
-          </div>
-          <div class="field">
-            <label>ملاحظة (مثلاً: سنتر السبت)</label>
-            <input id="genNote" placeholder="اختياري..." />
-          </div>
-        </div>
-        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn btn-orange" onclick="generateCodes()">توليد الأكواد الآن</button>
-          <a class="btn btn-navy" href="/api/admin/codes/export.csv?only_available=true" target="_blank">تحميل المتاح (Excel CSV)</a>
-          <button class="btn btn-outline-navy" onclick="printAvailableCodes()">طباعة كروت للسنتر</button>
-        </div>
-
-        <div id="generatedCodesBox" class="hidden" style="margin-top:18px;padding:16px;border-radius:12px;background:var(--light-blue-tint);border:1.5px solid var(--light-blue);">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <strong style="color:var(--navy);">تم توليد الأكواد بنجاح — جاهزة للنسخ والواتساب:</strong>
-            <button class="btn btn-navy btn-sm" onclick="copyGeneratedCodes()">نسخ الكل</button>
-          </div>
-          <textarea id="generatedCodesText" rows="5" style="width:100%;direction:ltr;text-align:left;font-family:Consolas,monospace;font-weight:700;"></textarea>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
-          <h3 style="margin:0;color:var(--navy);">سجل الأكواد</h3>
-          <div class="tabs" id="codeFilterTabs">
-            <button class="tab active" onclick="loadAdminCodes('all', this)">الكل</button>
-            <button class="tab" onclick="loadAdminCodes('available', this)">متاح</button>
-            <button class="tab" onclick="loadAdminCodes('used', this)">مستخدم</button>
-            <button class="tab" onclick="loadAdminCodes('revoked', this)">ملغي</button>
-          </div>
-        </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>الكود</th>
-                <th>النطاق</th>
-                <th>الحالة</th>
-                <th>الطالب</th>
-                <th>المشاهدات / المدة</th>
-                <th>ملاحظة</th>
-                <th>إجراء</th>
-              </tr>
-            </thead>
-            <tbody id="adminCodesTbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Admin Tab 2: Lessons Manager -->
-    <div id="adminTabLessons" class="hidden">
-      <div class="panel" style="margin-bottom:20px;border-top:4px solid var(--navy);">
-        <h3 style="margin:0 0 14px;color:var(--navy);" id="lessonFormTitle">إضافة حصة جديدة بلينك يوتيوب</h3>
-        <input type="hidden" id="editLessonId" value="" />
-        <div class="form-grid">
-          <div class="field">
-            <label>المسار / الصف الدراسي</label>
-            <select id="lfGrade">
-              <option value="sec3">Sec 3 — General Secondary</option>
-              <option value="sec2_gen">Sec 2 — General Secondary</option>
-              <option value="sec2_bac">Sec 2 — Baccalaureate</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>الشابتر (Chapter Folder)</label>
-            <select id="lfChapter">
-              <option value="Chapter 1">Chapter 1 — Transition Elements</option>
-              <option value="Chapter 2">Chapter 2 — Chemical Analysis</option>
-              <option value="Chapter 3">Chapter 3 — Chemical Equilibrium</option>
-              <option value="Chapter 4">Chapter 4 — Electrochemistry</option>
-              <option value="Chapter 5" selected>Chapter 5 — Organic Chemistry</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>عنوان الحصة</label>
-            <input id="lfTitle" placeholder="Alcohols: Chemical Properties (Sec 3)" />
-          </div>
-          <div class="field">
-            <label>لينك يوتيوب Unlisted (أو Video ID)</label>
-            <input id="lfYoutube" style="direction:ltr;" placeholder="https://youtu.be/..." />
-          </div>
-          <div class="field">
-            <label>مدة الفيديو</label>
-            <input id="lfDuration" style="direction:ltr;" placeholder="01:15:00" />
-          </div>
-          <div class="field">
-            <label>لينك مذكرة PDF (Google Drive — اختياري)</label>
-            <input id="lfPdf" style="direction:ltr;" placeholder="https://drive.google.com/..." />
-          </div>
-          <div class="field">
-            <label>الترتيب</label>
-            <input id="lfOrder" type="number" value="1" />
-          </div>
-          <div class="field">
-            <label>حالة الحصة</label>
-            <select id="lfFree">
-              <option value="0">مقفولة بكود تفعيل</option>
-              <option value="1">مجانية (تجريبية للجميع)</option>
-            </select>
-          </div>
-        </div>
-        <div class="field" style="margin-top:12px;">
-          <label>وصف الحصة</label>
-          <textarea id="lfDesc" rows="2" placeholder="ملخص سريع لمحتوى الحصة..."></textarea>
-        </div>
-        <div style="margin-top:14px;display:flex;gap:10px;">
-          <button class="btn btn-orange" onclick="saveLesson()">حفظ الحصة</button>
-          <button class="btn btn-outline-navy hidden" id="cancelEditBtn" onclick="resetLessonForm()">إلغاء التعديل</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3 style="margin:0 0 12px;color:var(--navy);">الحصص الموجودة</h3>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>الصف</th>
-                <th>العنوان</th>
-                <th>YouTube ID</th>
-                <th>الحالة</th>
-                <th>إجراءات</th>
-              </tr>
-            </thead>
-            <tbody id="adminLessonsTbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Admin Tab 3: Students & Settings -->
-    <div id="adminTabStudents" class="hidden">
-      <div class="panel" style="margin-bottom:20px;">
-        <h3 style="margin:0 0 12px;color:var(--navy);">الطلاب المسجلين</h3>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>الاسم</th>
-                <th>رقم التليفون</th>
-                <th>الصف</th>
-                <th>أكواد مفعّلة</th>
-                <th>إجمالي المشاهدات</th>
-              </tr>
-            </thead>
-            <tbody id="adminStudentsTbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel" style="max-width:480px;">
-        <h3 style="margin:0 0 12px;color:var(--navy);">تغيير كلمة سر لوحة المدرس</h3>
-        <div class="field" style="margin-bottom:10px;">
-          <label>كلمة السر الحالية</label>
-          <input id="oldPass" type="password" />
-        </div>
-        <div class="field" style="margin-bottom:14px;">
-          <label>كلمة السر الجديدة</label>
-          <input id="newPass" type="password" />
-        </div>
-        <button class="btn btn-navy" onclick="changeAdminPassword()">تحديث كلمة السر</button>
-      </div>
-    </div>
-  </section>
-
   <!-- Branded Deep Navy Footer -->
   <footer class="footer no-print">
     <div class="footer-inner">
@@ -455,10 +240,7 @@
     </div>
   </footer>
 
-  <!-- Printable Center Code Cards (uses Light Horizontal Logo) -->
-  <div id="printArea" class="print-only hidden" style="padding:20px;"></div>
-
-  <!-- Auth Modal -->
+  <!-- Student Auth Modal -->
   <div class="modal-backdrop hidden no-print" id="authModal">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
@@ -469,7 +251,6 @@
       <div class="tabs" id="authTabs" style="margin-bottom:16px;">
         <button class="tab active" id="authTabLogin" onclick="setAuthMode('login')">دخول طالب</button>
         <button class="tab" id="authTabRegister" onclick="setAuthMode('register')">حساب جديد</button>
-        <button class="tab" id="authTabAdmin" onclick="setAuthMode('admin')">دخول المدرس</button>
       </div>
 
       <div id="authNameWrap" class="field hidden" style="margin-bottom:10px;">
