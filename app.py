@@ -720,6 +720,27 @@ def login(req: LoginReq, response: Response):
     return {"user": user_dict}
 
 
+@app.post("/api/teacher/login")
+def teacher_login(req: LoginReq, response: Response):
+    username = re.sub(r"\s+", "", req.phone)
+    conn = get_db()
+    row = conn.execute("SELECT * FROM users WHERE LOWER(phone) = LOWER(?) AND role = 'admin'", (username,)).fetchone()
+    conn.close()
+    if not row or not verify_password(req.password, row["password_hash"]):
+        raise HTTPException(status_code=401, detail="بيانات دخول المدرس غير صحيحة")
+
+    user_dict = {
+        "id": row["id"],
+        "name": row["name"],
+        "phone": row["phone"],
+        "grade": row["grade"],
+        "role": row["role"],
+    }
+    token = create_session_token(user_dict, days=30)
+    response.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", max_age=SESSION_MAX_AGE)
+    return {"user": user_dict}
+
+
 @app.post("/api/auth/logout")
 def logout(response: Response):
     response.delete_cookie(COOKIE_NAME)
@@ -1198,6 +1219,17 @@ def sitemap_xml():
 </urlset>
 """
     return Response(content=xml, media_type="application/xml")
+
+
+@app.get("/shamy-portal")
+def serve_teacher_portal():
+    return FileResponse(
+        str(STATIC_DIR / "teacher.html"),
+        headers={
+            "X-Robots-Tag": "noindex, nofollow",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @app.get("/")

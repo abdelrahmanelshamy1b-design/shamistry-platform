@@ -9,7 +9,7 @@
       "src": "app.py",
       "use": "@vercel/python",
       "config": {
-        "includeFiles": ["static/index.html"]
+        "includeFiles": ["static/index.html", "static/teacher.html"]
       }
     }
   ],
