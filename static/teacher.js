@@ -111,11 +111,14 @@ async function teacherLogout() {
 // ---------------------------------------------------------------------------
 
 async function loadAdminDashboard() {
-  const [stats, lessonsData] = await Promise.all([
+  const [stats, lessonsData, settingsData] = await Promise.all([
     api("/api/admin/stats"),
     api("/api/lessons"),
+    api("/api/admin/settings"),
   ]);
   state.lessons = lessonsData.lessons || [];
+  state.settings = settingsData;
+  renderAccessModePanel();
 
   document.getElementById("adminStats").innerHTML = `
     <div class="stat-card dark"><div class="label">إجمالي الطلاب</div><div class="val">${stats.students}</div></div>
@@ -374,24 +377,98 @@ function printAvailableCodes() {
 // Lessons & Chapters Management
 // ---------------------------------------------------------------------------
 
+function renderAccessModePanel() {
+  const s = state.settings || { all_free: true, free_until: "", effective_all_free: true };
+  const badge = document.getElementById("accessModeBadge");
+  const dateEl = document.getElementById("freeUntilDate");
+  if (dateEl) dateEl.value = s.free_until || "";
+
+  if (badge) {
+    if (s.all_free) {
+      badge.className = "badge badge-emerald";
+      badge.textContent = "الوضع الحالي: كل الحصص مجانية للجميع";
+    } else if (s.scheduled_free && s.free_until) {
+      badge.className = "badge badge-emerald";
+      badge.textContent = `مجانية مؤقتًا حتى ${s.free_until} (ثم بأكواد تلقائيًا)`;
+    } else {
+      badge.className = "badge badge-orange";
+      badge.textContent = "الوضع الحالي: نظام أكواد التفعيل مفعّل";
+    }
+  }
+}
+
+async function setPlatformMode(allFree) {
+  try {
+    const res = await api("/api/admin/settings", {
+      method: "POST",
+      body: JSON.stringify({ all_free: allFree, free_until: allFree ? "" : (document.getElementById("freeUntilDate")?.value || "") }),
+    });
+    state.settings = res;
+    renderAccessModePanel();
+    showToast(allFree ? "تم فتح كل الحصص مجانًا للجميع الآن!" : "تم تفعيل نظام أكواد التفعيل — الحصص المدفوعة مقفولة بكود الآن!");
+    await loadAdminDashboard();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+async function saveFreeSchedule() {
+  const freeUntil = (document.getElementById("freeUntilDate")?.value || "").trim();
+  try {
+    const res = await api("/api/admin/settings", {
+      method: "POST",
+      body: JSON.stringify({ all_free: false, free_until: freeUntil }),
+    });
+    state.settings = res;
+    renderAccessModePanel();
+    showToast(
+      freeUntil
+        ? `تم الجدولة: المنصة مجانية حتى ${freeUntil} وبعدها تتحول تلقائيًا لأكواد التفعيل`
+        : "تم إلغاء الجدول وتفعيل نظام الأكواد فورًا"
+    );
+    await loadAdminDashboard();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+async function toggleLessonFree(lessonId) {
+  try {
+    const res = await api(`/api/admin/lessons/${lessonId}/toggle-free`, { method: "POST" });
+    showToast(res.is_free ? "تم تحويل الحصة لمجانية" : "تم تحويل الحصة لـ بكود تفعيل");
+    await loadAdminDashboard();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
 function renderAdminLessons() {
   const tbody = document.getElementById("adminLessonsTbody");
+  const globalFree = state.settings?.effective_all_free;
   tbody.innerHTML = state.lessons
-    .map(
-      (l) => `
+    .map((l) => {
+      const baseFree = l.base_is_free !== undefined ? l.base_is_free : l.is_free;
+      const statusHtml = globalFree && !baseFree
+        ? `<span class="badge badge-emerald">مجانية الآن</span><div style="font-size:0.74rem;color:var(--m);margin-top:2px;">(أصلها: بكود)</div>`
+        : baseFree
+        ? `<span class="badge badge-emerald">مجانية</span>`
+        : `<span class="badge badge-orange-soft">بكود</span>`;
+      const toggleLabel = baseFree ? "قفلها بكود" : "خلّيها مجانية";
+      return `
     <tr>
       <td>${l.id}</td>
       <td>${GRADE_LABELS[l.grade] || l.grade}</td>
       <td><strong>${escapeHtml(l.title)}</strong><div style="font-size:0.78rem;color:var(--m);">${escapeHtml(l.chapter)}</div></td>
       <td><span class="mono">${escapeHtml(l.youtube_id || "")}</span></td>
-      <td>${l.is_free ? `<span class="badge badge-emerald">مجانية</span>` : `<span class="badge badge-orange-soft">بكود</span>`}</td>
+      <td>${statusHtml}</td>
       <td style="white-space:nowrap;">
+        <button class="btn btn-orange btn-sm" onclick="toggleLessonFree(${l.id})">${toggleLabel}</button>
         <button class="btn btn-outline btn-sm" onclick="editLesson(${l.id})">تعديل</button>
         <a class="btn btn-dark btn-sm" href="https://youtu.be/${escapeHtml(l.youtube_id || "")}" target="_blank" rel="noopener">فيديو</a>
         <button class="btn btn-danger btn-sm" onclick="deleteLesson(${l.id})">حذف</button>
       </td>
-    </tr>`
-    )
+    </tr>`;
+    })
     .join("");
 }
 
