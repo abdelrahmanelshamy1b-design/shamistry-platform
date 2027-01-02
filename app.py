@@ -444,6 +444,75 @@ def init_db() -> None:
                 (code, stype, sval, mv, vd, note, utc_now_iso()),
             )
 
+    # Always ensure Lecture 3 — Chemical Properties of Alcohols exists
+    lec3_exists = cur.execute("SELECT id FROM lessons WHERE youtube_id = '5Uf-FLTfRsQ'").fetchone()
+    if not lec3_exists:
+        quiz_chem_alc = [
+            {
+                "question": "Why does ethanol react with active metals like sodium (Na), but does NOT react with sodium hydroxide (NaOH)?",
+                "options": [
+                    "Ethanol is a strong mineral acid",
+                    "Ethanol has very weak acidic character due to the polar O-H bond, so only active metals replace its H atom",
+                    "Ethanol contains a double bond that blocks NaOH",
+                    "NaOH reacts only with ethers"
+                ],
+                "correct": 1,
+                "explanation": "Alcohols are neutral to litmus with very weak acidity; active metals (Na/K) can displace the hydroxyl hydrogen forming alkoxides + H2 gas, whereas alkalis like NaOH cannot."
+            },
+            {
+                "question": "What is the role of concentrated H2SO4 in the esterification reaction between ethanol and acetic acid?",
+                "options": [
+                    "Acts as an oxidizing agent",
+                    "Removes produced water to prevent the reversible reaction (shifts equilibrium forward)",
+                    "Neutralizes the ester formed",
+                    "Reduces acetic acid to ethanol"
+                ],
+                "correct": 1,
+                "explanation": "Concentrated H2SO4 acts as a dehydrating agent, absorbing H2O produced during esterification so the ester does not hydrolyze back into acid and alcohol."
+            },
+            {
+                "question": "Which alcohol does NOT oxidize with acidified KMnO4 or K2Cr2O7 under normal conditions?",
+                "options": [
+                    "Primary alcohol (e.g. ethanol)",
+                    "Secondary alcohol (e.g. 2-propanol)",
+                    "Tertiary alcohol (e.g. 2-methyl-2-propanol)",
+                    "Methanol"
+                ],
+                "correct": 2,
+                "explanation": "Tertiary alcohols have NO hydrogen atom attached to the carbinol carbon atom, so they resist oxidation under normal conditions."
+            },
+            {
+                "question": "Heating excess ethanol with concentrated H2SO4 at 140°C produces which main organic product?",
+                "options": [
+                    "Ethene (C2H4)",
+                    "Diethyl ether (C2H5-O-C2H5)",
+                    "Acetic acid (CH3COOH)",
+                    "Ethyl hydrogen sulphate only"
+                ],
+                "correct": 1,
+                "explanation": "Dehydration of 2 molecules of ethanol at 140°C yields diethyl ether + H2O, whereas heating at 180°C yields ethene + H2O."
+            }
+        ]
+        cur.execute(
+            """INSERT INTO lessons
+            (grade, chapter, title, description, youtube_id, duration, pdf_url, is_free, order_index, highlights_json, quiz_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                "sec3",
+                "Chapter 5 — Hydrocarbon Derivatives",
+                "Lecture 3 — Chemical Properties of Alcohols",
+                "Complete explanation of Chemical Properties of Alcohols: reactions of hydroxyl H (acidity & esterification), reactions of -OH group, oxidation of 1°, 2°, and 3° alcohols (KMnO4 / K2Cr2O7), and dehydration with conc. H2SO4 at 140°C & 180°C.",
+                "5Uf-FLTfRsQ",
+                "02:04:04",
+                "",
+                0,
+                3,
+                json.dumps([], ensure_ascii=False),
+                json.dumps(quiz_chem_alc, ensure_ascii=False),
+                utc_now_iso(),
+            ),
+        )
+
     # Always ensure the 20 Monthly Full-Access Codes (30 Days, Unlimited Views, Entire Platform) exist
     monthly_all_access_codes = [
         "SHAM-5PL2-SF9M",
